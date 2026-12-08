@@ -25,6 +25,7 @@
 <nav id="nav"></nav>
 <dialog id="dlg"></dialog>
 <input type="file" id="labCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="labGal" accept="image/*" multiple hidden>
 <div id="toast"></div>
 
 <script>
@@ -140,10 +141,10 @@ function removeRecord(key, id, regName, desc) {
   const it = (S[key] || []).find(x => x.id === id); if (!it) return;
   const born = new Date((S.born || {})[it.id] || Date.now()), age = Date.now() - born;
   const recent = age <= CORRECTION_HOURS * 36e5, old = age >= RETENTION_DAYS * 864e5;
-  if (!recent && !old) return alert(`Suppression impossible : une erreur ne peut être corrigée que dans les ${CORRECTION_HOURS} h qui suivent l'enregistrement. Ensuite, les enregistrements de traçabilité sont conservés ${RETENTION_DAYS / 30} mois (suppression possible à partir du ${fmtDay(ymd(addDays(born, RETENTION_DAYS)))}).`);
+  if (!recent && !old && !isAdmin()) return alert(`Suppression impossible : une erreur ne peut être corrigée que dans les ${CORRECTION_HOURS} h qui suivent l'enregistrement. Ensuite, les enregistrements de traçabilité sont conservés ${RETENTION_DAYS / 30} mois (suppression possible à partir du ${fmtDay(ymd(addDays(born, RETENTION_DAYS)))}).`);
   let reason = '';
-  if (recent) {
-    reason = (prompt(`Correction d'une erreur de saisie. Motif de la suppression (obligatoire) :\n${desc}`) || '').trim();
+  if (!old) {
+    reason = (prompt(`${recent ? 'Correction d\'une erreur de saisie' : 'Suppression par l\'administrateur'}. Motif de la suppression (obligatoire) :\n${desc}`) || '').trim();
     if (!reason) return toast('Suppression annulée : motif obligatoire', true);
   } else if (!confirm('Supprimer définitivement cet enregistrement du registre ?')) return;
   if (it.photoId) { idb.del('photos', it.photoId); idb.del('photos', 't_' + it.photoId); }
@@ -202,7 +203,7 @@ const can = (cat, lvl = 'view') => isAdmin() || RANK[perms[cat] || 'none'] >= RA
 const CATV = { dlc: 'dlc', lab: 'lab', rec: 'rec', stock: 'stock', temp: 'temp', clean: 'clean', all: 'all', reg: 'reg' };
 // Droit requis par action : [catégorie, niveau] ou 'admin'. Ce qui n'est pas listé est libre.
 const NEED = {
-  newDlc: ['dlc', 'edit'], closeDlc: ['dlc', 'edit'], labShoot: ['lab', 'edit'], newRec: ['rec', 'edit'],
+  newDlc: ['dlc', 'edit'], closeDlc: ['dlc', 'edit'], labShoot: ['lab', 'edit'], labGallery: ['lab', 'edit'], newRec: ['rec', 'edit'],
   newStock: ['stock', 'edit'], stockMove: ['stock', 'edit'], toggleTask: ['clean', 'edit'],
   newReading: ['temp', 'edit'], startCool: ['temp', 'edit'], endCool: ['temp', 'edit'], newOil: ['temp', 'edit'],
   newDish: ['all', 'edit'], delDish: ['all', 'edit'], csv: ['reg', 'view'], print: ['reg', 'view'], printAll: ['all', 'view'],
@@ -256,7 +257,7 @@ function field(f) {
   let inp;
   if (f.type === 'select') inp = `<select ${a}>${f.options.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(f.value ?? '') ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`;
   else if (f.type === 'textarea') inp = `<textarea ${a}>${esc(f.value)}</textarea>`;
-  else if (f.type === 'photo') inp = `<input type="file" accept="image/*" capture="environment" name="${f.name}">`;
+  else if (f.type === 'photo') inp = `<input type="file" accept="image/*" name="${f.name}">`;
   else inp = `<input type="${f.type || 'text'}" ${a} value="${esc(f.value)}" ${f.list ? `list="dl-${f.name}"` : ''} autocomplete="off">` +
     (f.list ? `<datalist id="dl-${f.name}">${f.list.map(v => `<option value="${esc(v)}">`).join('')}</datalist>` : '');
   return `<label class="f">${lab}${inp}</label>`;
@@ -354,7 +355,7 @@ const views = {
     ${act.length ? act.map(dlcCard).join('') : '<div class="card empty">Aucun produit daté en cours.</div>'}`;
   },
   lab() {
-    return `<div class="row spread"><h2>Étiquettes produits</h2><button class="btn pri big" data-act="labShoot">${ic('camera')} Photographier une étiquette</button></div>
+    return `<div class="row spread"><h2>Étiquettes produits</h2><div class="row"><button class="btn big" data-act="labGallery">${ic('image')} Depuis la galerie</button><button class="btn pri big" data-act="labShoot">${ic('camera')} Photographier une étiquette</button></div></div>
     <p class="muted" style="margin:0 0 10px">Photographiez l'étiquette d'origine de chaque produit entamé : elle est datée, signée et conservée ici.</p>
     <div class="row" style="margin-bottom:12px"><input type="search" id="labSearch" placeholder="Rechercher un produit…" value="${esc(ui.labSearch)}" style="flex:1;min-width:200px">
       ${[[1, 'Aujourd\'hui'], [7, '7 jours'], [30, '30 jours'], [0, 'Tout']].map(([n, l]) => `<button class="chip ${ui.labDays === n ? 'on' : ''}" data-act="labDays" data-n="${n}">${l}</button>`).join('')}</div>
@@ -400,7 +401,7 @@ const views = {
     ${t.rows.length ? `<div class="tablewrap"><table><thead><tr>${t.head.map(h => `<th>${h}</th>`).join('')}<th class="noprint"></th></tr></thead><tbody>
       ${t.rows.map((r, i) => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}<td class="noprint">${t.extra ? t.extra(t.items[i]) : ''}${t.noDel || !isAdmin() ? '' : `<button class="btn sm danger" data-act="delRow" data-id="${t.items[i].id}">${ic('trash')} Suppr.</button>`}</td></tr>`).join('')}
       </tbody></table></div>` : '<div class="card empty">Aucun enregistrement sur cette période.</div>'}
-    ${(S.audit || []).length ? `<h3 style="margin-top:22px">Suppressions enregistrées</h3><p class="small muted" style="margin-top:0">Corrections faites dans les ${CORRECTION_HOURS} h suivant la saisie, ou après la durée de conservation.</p>
+    ${(S.audit || []).length ? `<h3 style="margin-top:22px">Suppressions enregistrées</h3><p class="small muted" style="margin-top:0">Chaque suppression est tracée ici avec son auteur et son motif.</p>
       <div class="tablewrap"><table><thead><tr><th>Quand</th><th>Par</th><th>Registre</th><th>Enregistrement supprimé</th><th>Motif</th></tr></thead><tbody>
       ${S.audit.slice().reverse().slice(0, 100).map(a => `<tr><td>${esc(fmtFull(a.at))}</td><td>${esc(a.by)}</td><td>${esc(a.reg)}</td><td>${esc(a.desc)}</td><td>${esc(a.reason)}</td></tr>`).join('')}
       </tbody></table></div>` : ''}`;
@@ -477,6 +478,20 @@ function labList() {
 }
 function loadThumbs() {
   document.querySelectorAll('img[data-thumb]:not([src])').forEach(async img => { const s = await idb.get('photos', 't_' + img.dataset.thumb); if (s) img.src = s; });
+}
+async function saveLabelPhotos(files) {
+  files = [...files]; if (files.length === 1) return saveLabelPhoto(files[0]);
+  let n = 0;
+  for (const file of files) {
+    try {
+      const photoId = uid();
+      await idb.set('photos', photoId, await fileToJpeg(file, 1600));
+      await idb.set('photos', 't_' + photoId, await fileToJpeg(file, 360));
+      S.labels.push({ id: uid(), at: toInput(new Date()), product: '', note: '', by: S.currentUser, photoId }); n++;
+    } catch (e) { console.error(e); }
+  }
+  ui.view = 'lab'; await commit(`${n} étiquette${n > 1 ? 's' : ''} importée${n > 1 ? 's' : ''} ✓`);
+  if (n < files.length) alert(`${files.length - n} photo(s) n'ont pas pu être importées.`);
 }
 async function saveLabelPhoto(file) {
   try {
@@ -726,6 +741,7 @@ const actions = {
     S.stock = S.stock.filter(x => x !== a); $('#dlg').close(); commit('Article supprimé');
   },
   labShoot() { if (!needUser()) return; const i = $('#labCam'); i.value = ''; i.click(); },
+  labGallery() { if (!needUser()) return; const i = $('#labGal'); i.value = ''; i.click(); },
   labDays(d) { ui.labDays = Number(d.n); render(); },
   async openLabel(d) {
     const l = S.labels.find(x => x.id === d.id); if (!l) return;
@@ -1316,6 +1332,7 @@ document.addEventListener('change', ev => {
   if (t.id === 'regTo' && t.value) { ui.to = t.value; render(); }
   if (t.id === 'restore' && t.files[0]) { restore(t.files[0]); t.value = ''; }
   if (t.id === 'labCam' && t.files[0]) saveLabelPhoto(t.files[0]);
+  if (t.id === 'labGal' && t.files.length) saveLabelPhotos(t.files);
 });
 $('#dlg').addEventListener('cancel', ev => { if (!S.currentUser) ev.preventDefault(); });
 // Réglages : on retient les sections ouvertes quand la page se redessine.
