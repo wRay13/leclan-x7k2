@@ -1,6 +1,6 @@
 // Mise en cache pour que l'application fonctionne sans connexion.
 // À chaque nouvelle version : changer CACHE et ajouter tout nouveau fichier à FILES.
-const CACHE = 'tracabilite-v12';
+const CACHE = 'tracabilite-v13';
 const JS = ['utils', 'state', 'domain', 'auth', 'ui', 'views', 'views-temp', 'views-allergens', 'views-registre', 'views-sani', 'backup',
   'actions-core', 'actions-profils', 'actions-dlc', 'actions-labels', 'actions-rec', 'actions-stock', 'actions-temp', 'actions-clean',
   'actions-allergens', 'actions-sani', 'actions-registre', 'actions-settings', 'actions-backup', 'cloud', 'main'].map(n => `./js/${n}.js`);
@@ -16,7 +16,7 @@ self.addEventListener('activate', e => {
 // Réseau d'abord (pour recevoir les mises à jour), cache si hors-ligne.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  if (new URL(e.request.url).origin !== self.location.origin) return;   // jamais de cache pour GitHub (sauvegardes, jeton)
+  if (new URL(e.request.url).origin !== self.location.origin) return;   // jamais de cache pour le serveur cloud
   e.respondWith(
     // 'no-cache' : on revalide toujours auprès du serveur (sinon GitHub Pages fait réutiliser l'ancienne copie pendant 10 min).
     fetch(e.request, { cache: 'no-cache' }).then(r => {

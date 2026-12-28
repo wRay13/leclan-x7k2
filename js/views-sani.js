@@ -52,7 +52,7 @@ function conformite() {
       detail: `${recent} réception(s) enregistrée(s) ces 30 derniers jours.` },
     { ok: !!lastPest && lastPest.slice(0, 10) >= day(365), label: 'Lutte contre les nuisibles', ref: 'Règlement (CE) n° 852/2004 ; conservez les bons d\'intervention du prestataire',
       detail: lastPest ? `Dernier passage noté le ${fmtDay(lastPest)}.` : 'Aucun passage noté dans Sanitaire → Nuisibles.' },
-    { ok: !!S.lastBackup && S.lastBackup >= day(7), label: 'Sauvegarde des registres', ref: 'Les enregistrements doivent rester disponibles pour un contrôle',
+    { ok: !!S.lastBackup && S.lastBackup >= day(clLinked ? 30 : 7), label: 'Sauvegarde des registres', ref: 'Les enregistrements doivent rester disponibles pour un contrôle',
       detail: S.lastBackup ? `Dernière sauvegarde le ${fmtDay(S.lastBackup)}.` : 'Jamais sauvegardé.' },
   ];
   const nOk = items.filter(i => i.ok).length;

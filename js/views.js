@@ -19,7 +19,7 @@ const views = {
     const dailyDone = daily.filter(t => taskLog(t)).length;
     const today = ymd(new Date()), recToday = S.receptions.filter(r => r.at.slice(0, 10) === today);
     const nc = S.receptions.filter(r => !r.conform && r.at.slice(0, 10) >= ymd(addDays(new Date(), -7))).length;
-    const bk = !S.lastBackup ? (S.dlc.length + S.receptions.length + S.cleanLog.length > 0) : S.lastBackup < ymd(addDays(new Date(), -7));
+    const bk = !S.lastBackup ? (S.dlc.length + S.receptions.length + S.cleanLog.length > 0) : S.lastBackup < ymd(addDays(new Date(), clLinked ? -30 : -7));
     const sum = !can('dlc') ? 'Bonne journée en cuisine' : urgent.length ? `${urgent.length} produit${urgent.length > 1 ? 's' : ''} à surveiller` : 'Aucune date à surveiller';
     return `${isAdmin() && !trainedCount() ? `<div class="note">${ic('checklist')}<span>Aucune personne n'est déclarée formée à l'hygiène alimentaire (obligatoire : au moins une par établissement).</span> <button class="btn sm" data-act="go" data-v="set">Renseigner</button></div>` : ''}
     ${bk && isAdmin() ? `<div class="note">${ic('save')}<span>Pensez à faire une sauvegarde des données (dernière : ${S.lastBackup ? fmtDay(S.lastBackup) : 'jamais'}).</span> <button class="btn sm" data-act="go" data-v="set">Sauvegarder</button></div>` : ''}
@@ -119,19 +119,12 @@ const views = {
     ${sec('conf', 'Conformité réglementaire', conformite().badge, conformite().html)}
     ${sec('cloud', 'Cloud et comptes', clLinked ? (clStatus.ok === false ? '!' : '✓') : 'Non relié', cloudSection())}
     <h3>Sauvegarde</h3>
-    <div class="card"><p class="flush">${clLinked ? 'Les données sont <b>synchronisées avec le cloud</b> et gardées sur cet appareil. Une sauvegarde en plus reste conseillée, une fois par semaine.' : 'Les données sont <b>sur cette tablette uniquement</b>. Faites une sauvegarde au moins une fois par semaine.'}</p>
+    <div class="card"><p class="flush">${clLinked ? 'Les données sont <b>synchronisées avec le cloud</b> et gardées sur cet appareil. Une sauvegarde en plus reste utile, une fois par mois.' : 'Les données sont <b>sur cette tablette uniquement</b>. Faites une sauvegarde au moins une fois par semaine.'}</p>
       <div class="row"><button class="btn pri" data-act="backup">${ic('save')} Télécharger une sauvegarde</button>
-      <label class="btn">${ic('upload')} Restaurer une sauvegarde<input type="file" id="restore" accept=".json,application/json" hidden></label></div>
+      ${clLinked ? '' : `<label class="btn">${ic('upload')} Restaurer une sauvegarde<input type="file" id="restore" accept=".json,application/json" hidden></label>`}</div>
       <p class="small muted mb0">Dernière sauvegarde : ${S.lastBackup ? fmtDay(S.lastBackup) : 'jamais'}</p></div>
-    <h3>Sauvegarde en ligne (GitHub)</h3>
-    ${ghCfg ? `<div class="card"><p class="flush">Dépôt privé : <b>${esc(ghCfg.repo)}</b><br><span class="small muted">Dernier envoi : ${ghCfg.last ? fmtFull(ghCfg.last) : 'jamais'} · chiffrée</span></p>
-      <div class="row"><button class="btn pri" data-act="ghSend">${ic('upload')} Envoyer la sauvegarde</button><button class="btn" data-act="ghRestore">${ic('save')} Récupérer la dernière</button>
-      <button class="btn sm" data-act="ghSetup">${ic('edit')} Modifier</button><button class="btn sm danger" data-act="ghForget">${ic('trash')} Retirer</button></div></div>`
-      : `<div class="card"><p class="flush">Une copie <b>chiffrée</b> de vos données, dans un dépôt GitHub <b>privé</b>, récupérable sur n'importe quel appareil.</p>
-      <button class="btn pri" data-act="ghSetup">${ic('plus')} Configurer</button></div>`}
-    <h3>Mise en service</h3>
-    ${S.golive ? `<div class="card"><b>Mise en service le ${fmtDay(S.golive)}.</b> <span class="muted">L'historique est conservé et protégé.</span></div>`
-      : `<div class="card"><p class="flush">Avant de commencer pour de bon, effacez les enregistrements de test. Profils, produits, tâches, équipements et plats sont conservés.</p>
+    ${S.golive ? ''
+      : `<h3>Mise en service</h3><div class="card"><p class="flush">Avant de commencer pour de bon, effacez les enregistrements de test. Profils, produits, tâches, équipements et plats sont conservés.</p>
       <p class="small muted">À faire <b>une seule fois</b>, juste avant la mise en service : le bouton disparaît ensuite.</p>
       <button class="btn danger" data-act="resetTest">${ic('trash')} Effacer les données de test</button></div>`}
     <h3>Établissement</h3>

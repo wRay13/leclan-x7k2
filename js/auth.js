@@ -28,7 +28,7 @@ const NEED = {
   newStock: ['stock', 'edit'], stockMove: ['stock', 'edit'], toggleTask: ['clean', 'edit'],
   newReading: ['temp', 'edit'], startCool: ['temp', 'edit'], endCool: ['temp', 'edit'], newOil: ['temp', 'edit'],
   newDish: ['all', 'edit'], newRecall: ['sani', 'edit'], newPest: ['sani', 'edit'], editTraining: 'admin', addRegRules: 'admin', delDish: ['all', 'edit'], csv: ['reg', 'view'], print: ['reg', 'view'], printAll: ['all', 'view'],
-  delRow: 'admin', delLabel: 'admin', resetTest: 'admin', ghSetup: 'admin', ghSend: 'admin', ghForget: 'admin', delStock: 'admin', backup: 'admin', rename: 'admin', newProfile: 'admin', delProfile: 'admin', editPerms: 'admin',
+  delRow: 'admin', delLabel: 'admin', resetTest: 'admin', delStock: 'admin', backup: 'admin', rename: 'admin', newProfile: 'admin', delProfile: 'admin', editPerms: 'admin',
   editProduct: 'admin', delProduct: 'admin', editTask: 'admin', delTask: 'admin', delSupplier: 'admin',
   editEquip: 'admin', delEquip: 'admin', editRule: 'admin', delRule: 'admin',
 };

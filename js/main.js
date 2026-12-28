@@ -30,7 +30,7 @@ document.addEventListener('toggle', ev => { const d = ev.target; if (d.matches &
 (async () => {
   try { const st = await idb.get('kv', 'state'); if (st) S = Object.assign(DEFAULTS(), st); }
   catch (e) { clBlock = true; alert('Impossible de lire les données enregistrées : ' + e); }
-  try { ghCfg = await idb.get('kv', 'ghcfg') || null; } catch (e) {}
+  idb.del('kv', 'ghcfg').catch(() => {});   // ancien acces GitHub (jeton) : retire de l'appareil
   // Nettoyage : d'anciennes versions du service worker pouvaient mettre en cache des réponses d'autres sites.
   if (window.caches) caches.keys().then(ks => ks.forEach(async k => { const c = await caches.open(k); (await c.keys()).forEach(r => { if (!r.url.startsWith(location.origin)) c.delete(r); }); })).catch(() => {});
   migrate(); restoreSession(); await clBoot(); render(); if (!S.currentUser && !$('#dlg').open) actions.pickUser();
