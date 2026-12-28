@@ -97,6 +97,7 @@ async function clSignOutLocal(msg) {
   render(); if (msg) toast(msg, true); actions.cloudLogin();
 }
 async function cloudLock(scope) {
+  try { await Promise.race([clSync(), new Promise(r => setTimeout(r, 6000))]); } catch (e) {}   // envoyer le travail en cours avec le bon compte
   try { if (cl) await Promise.race([clFetch('/auth/v1/logout' + (scope ? '?scope=' + scope : ''), { method: 'POST' }), new Promise(r => setTimeout(r, 3000))]); } catch (e) {}
   await clSignOutLocal();
 }
@@ -104,7 +105,7 @@ async function cloudLock(scope) {
 async function clAfterAuth() {
   try { me = await clLoadMe(); } catch (e) { alert(e.message); return false; }
   if (!me) { setTimeout(() => actions.cloudOnboard(), 60); return; }
-  const first = !clLinked; clStatus.rejected = 0;
+  const first = !clLinked; clStatus.rejected = 0; clMeta.lastPull = '';   // autre compte, autres droits : on relit tout
   try {
     if (first) {
       if (!S.localProfiles) S.localProfiles = (S.profiles || []).filter(p => p.hash !== 'cloud');   // copie de sécurité des anciens profils de l'appareil
@@ -135,9 +136,9 @@ async function clSync() {
   if (clSyncing) { clAgain = true; return; }
   clSyncing = true; let changed = false;
   try {
-    if (!clMeta.lastPull) await clPull();
+    if (!clMeta.lastPull) changed = await clPull();
     await clPush();
-    changed = await clPull();
+    if (await clPull()) changed = true;
     if (await clPullPhotos()) changed = true;
     if (await clMembers()) changed = true;
     Object.assign(clStatus, { ok: true, err: '', at: Date.now() });
@@ -165,6 +166,7 @@ function clApply(row) {
     delete clMeta.shadow[key]; if (idx < 0) return false;
     arr.splice(idx, 1); if (S.born) delete S.born[row.id]; return true;
   }
+  if (idx < 0 && clMeta.shadow[key]) return false;   // suppression locale en attente d'envoi
   const item = clUnpack(row.kind, row.data);
   if (idx >= 0) { if (chash(clPack(row.kind, arr[idx])) === chash(row.data)) { clMeta.shadow[key] = chash(row.data); return false; } arr[idx] = item; } else arr.push(item);
   clMeta.shadow[key] = chash(clPack(row.kind, item)); return true;
@@ -249,7 +251,9 @@ async function clMembers(first) {
   clMeta.mem = Object.fromEntries(S.profiles.map(p => [p.id, memHash(p)]));
   const rb = me.role + canon(me.perms);
   me = { ...me, name: mine.name, role: mine.role, perms: mine.perms || {}, hyg: mine.hyg }; clEnter();
-  return before !== chash(S.profiles) || rb !== me.role + canon(me.perms);
+  const rights = rb !== me.role + canon(me.perms);
+  if (rights) { clMeta.lastPull = ''; clAgain = true; }   // droits modifies : relire ce qui devient visible
+  return before !== chash(S.profiles) || rights;
 }
 
 /* ---------- Écrans ---------- */
