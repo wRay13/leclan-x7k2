@@ -40,6 +40,17 @@ function regData(kind, inR) {
       extra: r => r.photoId ? `<button class="btn sm" data-act="photo" data-id="${r.photoId}">${ic('image')}</button> ` : '',
       rows: items.map(r => [fmtFull(r.at), r.supplier, r.product, r.lot, r.dlc ? `${r.dlcType} ${fmtDay(r.dlc)}` : '', r.qty, r.temp, r.tcat ? `${r.tcat} (${r.tlimit})` : '', r.conform ? 'Conforme' : 'NON CONFORME', r.action, r.by]) };
   }
+  if (kind === 'recall') {
+    const items = S.recalls.filter(r => inR(r.at)).sort((a, b) => b.at.localeCompare(a.at));
+    return { title: 'Registre des alertes, retraits et rappels', items, head: ['Date', 'Produit', 'N° lot', 'Fournisseur', 'Origine de l\'alerte', 'Mesure prise', 'Autorités prévenues', 'Remarque', 'Par'],
+      rows: items.map(r => [fmtFull(r.at), r.product, r.lot, r.supplier, r.source, r.action, r.informed, r.note, r.by]) };
+  }
+  if (kind === 'pest') {
+    const items = S.pests.filter(r => inR(r.at)).sort((a, b) => b.at.localeCompare(a.at));
+    return { title: 'Registre de lutte contre les nuisibles', items, head: ['Date', 'Prestataire', 'Type', 'Constat', 'Action', 'Par'],
+      extra: r => r.photoId ? `<button class="btn sm" data-act="photo" data-id="${r.photoId}">${ic('image')}</button> ` : '',
+      rows: items.map(r => [fmtFull(r.at), r.provider, r.type, r.finding, r.action, r.by]) };
+  }
   const items = S.cleanLog.filter(l => inR(l.date)).sort((a, b) => b.at.localeCompare(a.at));
   return { title: 'Registre de nettoyage', items, head: ['Date', 'Tâche', 'Zone', 'Fréquence', 'Fait par'],
     rows: items.map(l => [fmtFull(l.at), l.taskName, l.zone, FREQ[l.freq] || '', l.by]) };

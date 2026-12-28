@@ -21,7 +21,8 @@ const views = {
     const nc = S.receptions.filter(r => !r.conform && r.at.slice(0, 10) >= ymd(addDays(new Date(), -7))).length;
     const bk = !S.lastBackup ? (S.dlc.length + S.receptions.length + S.cleanLog.length > 0) : S.lastBackup < ymd(addDays(new Date(), -7));
     const sum = !can('dlc') ? 'Bonne journée en cuisine' : urgent.length ? `${urgent.length} produit${urgent.length > 1 ? 's' : ''} à surveiller` : 'Aucune date à surveiller';
-    return `${bk && isAdmin() ? `<div class="note">${ic('save')}<span>Pensez à faire une sauvegarde des données (dernière : ${S.lastBackup ? fmtDay(S.lastBackup) : 'jamais'}).</span> <button class="btn sm" data-act="go" data-v="set">Sauvegarder</button></div>` : ''}
+    return `${isAdmin() && !trainedCount() ? `<div class="note">${ic('checklist')}<span>Aucune personne n'est déclarée formée à l'hygiène alimentaire (obligatoire : au moins une par établissement).</span> <button class="btn sm" data-act="go" data-v="set">Renseigner</button></div>` : ''}
+    ${bk && isAdmin() ? `<div class="note">${ic('save')}<span>Pensez à faire une sauvegarde des données (dernière : ${S.lastBackup ? fmtDay(S.lastBackup) : 'jamais'}).</span> <button class="btn sm" data-act="go" data-v="set">Sauvegarder</button></div>` : ''}
     <div class="hero"><img src="logo.jpg" alt="Le Clan"><div class="t">
       <div class="hi">Bonjour ${esc(S.currentUser)}</div>
       <div class="sum">${sum} · nettoyage du jour ${dailyDone}/${daily.length}</div>
@@ -115,6 +116,7 @@ const views = {
     if (!isAdmin()) return `<div class="setview"><h2>Réglages</h2><div class="card"><p class="flush">Les réglages (profils, produits, tâches, sauvegarde) sont réservés à l'administrateur.</p>
       <button class="btn" data-act="changePw">${ic('lock')} Changer mon mot de passe</button></div></div>`;
     return `<div class="setview"><h2>Réglages</h2>
+    ${sec('conf', 'Conformité réglementaire', conformite().badge, conformite().html)}
     <h3>Sauvegarde</h3>
     <div class="card"><p class="flush">Les données sont <b>sur cette tablette uniquement</b>. Faites une sauvegarde au moins une fois par semaine.</p>
       <div class="row"><button class="btn pri" data-act="backup">${ic('save')} Télécharger une sauvegarde</button>
@@ -135,7 +137,8 @@ const views = {
     <div class="card item"><div class="body"><b>${esc(S.name)}</b></div><button class="btn sm" data-act="rename">${ic('edit')} Renommer</button></div>
     <h3>Listes à régler</h3>
     ${sec('prof', 'Profils', S.profiles.length, S.profiles.map(p => `<div class="card item"><div class="body"><b>${esc(p.name)}</b> <span class="muted">· ${p.role === 'admin' ? 'Administrateur' : 'Équipier'}</span>
-      ${p.hash ? '' : ' <span class="pill today">Mot de passe à définir</span>'}<div class="row tight mt-s">${permPills(p)}</div></div>
+      ${p.hash ? '' : ' <span class="pill today">Mot de passe à définir</span>'}${p.hyg && p.hyg.date ? ' <span class="pill ok">Formé hygiène ' + fmtDay(p.hyg.date) + '</span>' : ''}<div class="row tight mt-s">${permPills(p)}</div></div>
+      <button class="btn sm" data-act="editTraining" data-id="${p.id}">${ic('checklist')} Formation</button>
       <button class="btn sm" data-act="editPerms" data-id="${p.id}">${ic('key')} Droits</button>
       <button class="btn sm" data-act="changePw" data-id="${p.id}">${ic('lock')} Mot de passe</button>
       ${p.name === S.currentUser ? '' : `<button class="btn sm danger" data-act="delProfile" data-id="${p.id}">${ic('trash')} Retirer</button>`}</div>`).join(''),
@@ -153,7 +156,7 @@ const views = {
       `<button class="btn sm" data-act="editEquip">${ic('plus')} Ajouter</button>`)}
     ${sec('rule', 'Températures à la réception', S.tempRules.length, S.tempRules.map(r => `<div class="card item"><div class="body"><b>${esc(r.name)}</b> <span class="muted">· ${ruleTxt(r)}</span></div>
       <button class="btn sm" data-act="editRule" data-id="${r.id}">${ic('edit')} Modifier</button><button class="btn sm danger" data-act="delRule" data-id="${r.id}">${ic('trash')} Retirer</button></div>`).join(''),
-      `<button class="btn sm" data-act="editRule">${ic('plus')} Ajouter</button>`)}
+      `<button class="btn sm" data-act="addRegRules">${ic('checklist')} Seuils de l'arrêté</button> <button class="btn sm" data-act="editRule">${ic('plus')} Ajouter</button>`)}
     ${sec('sup', 'Fournisseurs', S.suppliers.length, S.suppliers.map(n => li(esc(n), 'delSupplier', n)).join('') || '<div class="card empty">Ils s\'ajoutent automatiquement à chaque réception.</div>')}
     </div>`;
   },

@@ -8,17 +8,17 @@ const isAdmin = () => role === 'admin';
 
 /* ---------- Droits par catégorie ---------- */
 let perms = {};
-const CATS = [['dlc', 'Datation'], ['lab', 'Étiquettes'], ['rec', 'Réception'], ['stock', 'Stock'], ['temp', 'Températures'], ['clean', 'Nettoyage'], ['all', 'Allergènes'], ['reg', 'Registre']];
+const CATS = [['dlc', 'Datation'], ['lab', 'Étiquettes'], ['rec', 'Réception'], ['stock', 'Stock'], ['temp', 'Températures'], ['clean', 'Nettoyage'], ['all', 'Allergènes'], ['sani', 'Alertes et nuisibles'], ['reg', 'Registre']];
 const LEVELS = [['none', 'Aucun accès'], ['view', 'Lecture seule'], ['edit', 'Saisie']];
 const RANK = { none: 0, view: 1, edit: 2 };
 const ALL_EDIT = () => Object.fromEntries(CATS.map(([k]) => [k, 'edit']));
-const LEGACY = { dlc: 'edit', lab: 'edit', rec: 'edit', stock: 'edit', temp: 'edit', clean: 'edit', all: 'view', reg: 'view' };
+const LEGACY = { dlc: 'edit', lab: 'edit', rec: 'edit', stock: 'edit', temp: 'edit', clean: 'edit', all: 'view', sani: 'view', reg: 'view' };
 const PRESETS = {
-  resp: ['Responsable de cuisine', { dlc: 'edit', lab: 'edit', rec: 'edit', stock: 'edit', temp: 'edit', clean: 'edit', all: 'edit', reg: 'view' }],
-  cuisine: ['Cuisinier', { dlc: 'edit', lab: 'edit', rec: 'edit', stock: 'edit', temp: 'edit', clean: 'edit', all: 'view', reg: 'none' }],
-  commis: ['Commis / aide de cuisine', { dlc: 'edit', lab: 'edit', rec: 'none', stock: 'view', temp: 'edit', clean: 'edit', all: 'view', reg: 'none' }],
-  plonge: ['Plonge / entretien', { dlc: 'none', lab: 'none', rec: 'none', stock: 'none', temp: 'none', clean: 'edit', all: 'none', reg: 'none' }],
-  salle: ['Salle / service', { dlc: 'view', lab: 'none', rec: 'none', stock: 'view', temp: 'none', clean: 'edit', all: 'view', reg: 'none' }],
+  resp: ['Responsable de cuisine', { dlc: 'edit', lab: 'edit', rec: 'edit', stock: 'edit', temp: 'edit', clean: 'edit', all: 'edit', sani: 'edit', reg: 'view' }],
+  cuisine: ['Cuisinier', { dlc: 'edit', lab: 'edit', rec: 'edit', stock: 'edit', temp: 'edit', clean: 'edit', all: 'view', sani: 'edit', reg: 'none' }],
+  commis: ['Commis / aide de cuisine', { dlc: 'edit', lab: 'edit', rec: 'none', stock: 'view', temp: 'edit', clean: 'edit', all: 'view', sani: 'view', reg: 'none' }],
+  plonge: ['Plonge / entretien', { dlc: 'none', lab: 'none', rec: 'none', stock: 'none', temp: 'none', clean: 'edit', all: 'none', sani: 'view', reg: 'none' }],
+  salle: ['Salle / service', { dlc: 'view', lab: 'none', rec: 'none', stock: 'view', temp: 'none', clean: 'edit', all: 'view', sani: 'none', reg: 'none' }],
 };
 const permsOf = p => p.role === 'admin' ? ALL_EDIT() : { ...LEGACY, ...(p.perms || {}) };
 const can = (cat, lvl = 'view') => isAdmin() || RANK[perms[cat] || 'none'] >= RANK[lvl];
@@ -27,7 +27,7 @@ const NEED = {
   newDlc: ['dlc', 'edit'], closeDlc: ['dlc', 'edit'], labShoot: ['lab', 'edit'], labGallery: ['lab', 'edit'], newRec: ['rec', 'edit'],
   newStock: ['stock', 'edit'], stockMove: ['stock', 'edit'], toggleTask: ['clean', 'edit'],
   newReading: ['temp', 'edit'], startCool: ['temp', 'edit'], endCool: ['temp', 'edit'], newOil: ['temp', 'edit'],
-  newDish: ['all', 'edit'], delDish: ['all', 'edit'], csv: ['reg', 'view'], print: ['reg', 'view'], printAll: ['all', 'view'],
+  newDish: ['all', 'edit'], newRecall: ['sani', 'edit'], newPest: ['sani', 'edit'], editTraining: 'admin', addRegRules: 'admin', delDish: ['all', 'edit'], csv: ['reg', 'view'], print: ['reg', 'view'], printAll: ['all', 'view'],
   delRow: 'admin', delLabel: 'admin', resetTest: 'admin', ghSetup: 'admin', ghSend: 'admin', ghForget: 'admin', delStock: 'admin', backup: 'admin', rename: 'admin', newProfile: 'admin', delProfile: 'admin', editPerms: 'admin',
   editProduct: 'admin', delProduct: 'admin', editTask: 'admin', delTask: 'admin', delSupplier: 'admin',
   editEquip: 'admin', delEquip: 'admin', editRule: 'admin', delRule: 'admin',

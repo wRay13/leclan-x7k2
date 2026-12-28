@@ -36,9 +36,10 @@ function addMove(a, type, qty, after, note) {
 }
 
 /* ---------- Registres : catégories ---------- */
-const REGS = [['dlc', 'Datation'], ['lab', 'Étiquettes'], ['rec', 'Réceptions'], ['stock', 'Stock'], ['temp', 'Températures'], ['cool', 'Refroidissements'], ['oil', 'Huiles'], ['clean', 'Nettoyage']];
-const REGCAT = { dlc: 'dlc', lab: 'lab', rec: 'rec', stock: 'stock', temp: 'temp', cool: 'temp', oil: 'temp', clean: 'clean' };
-const RETENTION_DAYS = 180;   // durée minimale avant suppression possible d'un enregistrement (6 mois)
+const REGS = [['dlc', 'Datation'], ['lab', 'Étiquettes'], ['rec', 'Réceptions'], ['stock', 'Stock'], ['temp', 'Températures'], ['cool', 'Refroidissements'], ['oil', 'Huiles'], ['clean', 'Nettoyage'], ['recall', 'Alertes et rappels'], ['pest', 'Nuisibles']];
+const REGCAT = { dlc: 'dlc', lab: 'lab', rec: 'rec', stock: 'stock', temp: 'temp', cool: 'temp', oil: 'temp', clean: 'clean', recall: 'sani', pest: 'sani' };
+const trainedCount = () => S.profiles.filter(p => p.hyg && p.hyg.date).length;
+const RETENTION_DAYS = 1095;  // 3 ans : avant, la suppression par l'administrateur exige un motif (aucune durée officielle trouvée : à confirmer avec la DDPP)
 
 /* ---------- Températures, refroidissement, huiles ---------- */
 const EQ_KIND = { cold: 'Froid positif', frozen: 'Froid négatif', hot: 'Maintien au chaud' };

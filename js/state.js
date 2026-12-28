@@ -41,14 +41,14 @@ const DEFAULTS = () => ({
   dlc: [], receptions: [], cleanLog: [],
   equip: [['Réfrigérateur 1', 'cold', 4], ['Chambre froide', 'cold', 4], ['Congélateur', 'frozen', -18]].map(([name, kind, limit]) => ({ id: uid(), name, kind, limit })),
   tempRules: [['Produit frais très périssable', 'max', 4], ['Préparation culinaire élaborée à l\'avance', 'max', 3], ['Denrée périssable d\'origine non animale', 'max', 8], ['Surgelé / congelé', 'max', -18], ['Sec / ambiant (pas de contrôle)', 'none', 0]].map(([name, type, limit]) => ({ id: uid(), name, type, limit })),
-  temps: [], cooling: [], oil: [], dishes: [],
+  temps: [], cooling: [], oil: [], dishes: [], recalls: [], pests: [],
 });
 let S = DEFAULTS();
-const ui = { setOpen: { prof: true }, view: 'home', search: '', labSearch: '', labDays: 7, stockSearch: '', stockCat: '', tempTab: 'eq', allSearch: '', reg: 'dlc', from: ymd(addDays(new Date(), -30)), to: ymd(new Date()) };
+const ui = { setOpen: { conf: true, prof: true }, view: 'home', search: '', labSearch: '', labDays: 7, stockSearch: '', stockCat: '', tempTab: 'eq', saniTab: 'recall', allSearch: '', reg: 'dlc', from: ymd(addDays(new Date(), -30)), to: ymd(new Date()) };
 let saveErr = false;
 // Date réelle de création de chaque enregistrement (indépendante de la date saisie, qui peut être modifiée).
 // Sert à la fenêtre de correction : suppression possible dans les CORRECTION_HOURS heures qui suivent.
-const REG_KEYS = ['dlc', 'receptions', 'cleanLog', 'labels', 'temps', 'cooling', 'oil'];
+const REG_KEYS = ['dlc', 'receptions', 'cleanLog', 'labels', 'temps', 'cooling', 'oil', 'recalls', 'pests'];
 const CORRECTION_HOURS = 24;
 function stampBorn() {
   if (!S.born) S.born = {}; if (!S.audit) S.audit = [];

@@ -49,7 +49,7 @@ function fileToJpeg(file, max = 1200) {
   });
 }
 
-const NAV = [['home', 'home', 'Accueil'], ['dlc', 'tag', 'Datation'], ['lab', 'camera', 'Étiquettes'], ['rec', 'truck', 'Réception'], ['stock', 'box', 'Stock'], ['temp', 'thermo', 'Températures'], ['clean', 'sparkle', 'Nettoyage'], ['all', 'leaf', 'Allergènes'], ['reg', 'clipboard', 'Registre'], ['set', 'sliders', 'Réglages']];
+const NAV = [['home', 'home', 'Accueil'], ['dlc', 'tag', 'Datation'], ['lab', 'camera', 'Étiquettes'], ['rec', 'truck', 'Réception'], ['stock', 'box', 'Stock'], ['temp', 'thermo', 'Températures'], ['clean', 'sparkle', 'Nettoyage'], ['all', 'leaf', 'Allergènes'], ['sani', 'shield', 'Sanitaire'], ['reg', 'clipboard', 'Registre'], ['set', 'sliders', 'Réglages']];
 
 function render() {
   $('#title').textContent = S.name;

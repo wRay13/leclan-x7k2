@@ -4,8 +4,8 @@
    ombres légères, une seule échelle d'espacements et de tailles.
    Plan : 1 Variables · 2 Base · 3 Structure · 4 Composants · 5 Écrans · 6 Impression
    ========================================================================== */
-@font-face{font-family:"Nunito";font-weight:400 800;font-style:normal;font-display:swap;src:url(fonts/nunito.woff2) format("woff2")}
-@font-face{font-family:"Dancing Script";font-weight:500 700;font-style:normal;font-display:swap;src:url(fonts/dancing-script.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:500 800;font-style:normal;font-display:swap;src:url(fonts/dm-sans.woff2) format("woff2")}
+@font-face{font-family:"Lobster";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/lobster.woff2) format("woff2")}
 
 /* ---------- 1. Variables ---------- */
 :root{
@@ -24,8 +24,8 @@
   --yel:#7d6200; --yel-soft:#fff3c4;
   --ink:#2b2118; --muted:#74644f;
   /* Typographie */
-  --sans:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --script:"Dancing Script","Segoe Script","Brush Script MT",cursive;
+  --sans:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --script:"Lobster","Segoe Script","Brush Script MT",cursive;
   /* Espacements, rayons, ombres */
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
   --r-s:10px; --r-m:14px; --r-l:20px;
@@ -75,7 +75,7 @@ header{
 header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--g500),var(--g300),var(--g500),transparent)}
 header img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--g400);cursor:pointer}
 header img:active{transform:scale(.94)}
-header h1{font:700 27px/1.1 var(--script);margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+header h1{font:400 25px/1.1 var(--script);margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 header .date{font-size:13px;font-weight:700;color:var(--g300)}
 header .date::first-letter{text-transform:uppercase}
 #userBtn{
@@ -117,7 +117,7 @@ main{overflow:auto;padding:var(--s4) var(--s4) var(--s5);min-width:0}
 
 /* ---------- 4. Composants ---------- */
 /* Titres */
-h2{font:700 32px/1.05 var(--script);margin:0 0 var(--s3);color:var(--b800)}
+h2{font:400 30px/1.1 var(--script);margin:0 0 var(--s3);color:var(--b800)}
 h2::after{content:"";display:block;width:56px;height:3px;border-radius:3px;margin-top:5px;background:linear-gradient(90deg,var(--g500),transparent)}
 h3{display:flex;align-items:center;gap:var(--s3);margin:var(--s5) 0 var(--s3);font:800 12px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--g700)}
 h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--c400),transparent)}
@@ -218,7 +218,7 @@ dialog .foot .btn{min-width:110px}
 .ptile:hover{border-color:var(--g500)}
 .ptile:active{transform:scale(.97)}
 .ptile.on{border-color:var(--g600);background:#fff3d6}
-.ptile .av{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font:700 28px/1 var(--script);color:var(--b950);background:var(--g500)}
+.ptile .av{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font:400 26px/1 var(--script);color:var(--b950);background:var(--g500)}
 .ptile.adm .av{background:var(--b800);color:var(--g200)}
 .ptile small{font:700 11px/1 var(--sans);color:var(--muted);display:flex;align-items:center;gap:4px}
 .ptile small .ic{width:13px;height:13px}
@@ -259,7 +259,7 @@ img.photo{max-width:100%;border-radius:var(--r-m);box-shadow:var(--shadow)}
 }
 .hero img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r-m);border:2px solid rgba(240,207,143,.65);display:block}
 .hero .t{min-width:0;overflow-wrap:anywhere}
-.hero .hi{font:700 clamp(28px,4.5vw,42px)/1.05 var(--script)}
+.hero .hi{font:400 clamp(28px,4.5vw,40px)/1.1 var(--script)}
 .hero .sum{margin-top:6px;font-size:13px;font-weight:600;color:#ead9b6}
 .hero .tag{display:inline-flex;align-items:center;gap:6px;margin-top:var(--s2);padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;color:var(--g200);background:rgba(255,255,255,.1);border:1px solid rgba(240,207,143,.4)}
 .hero .tag .ic{width:14px;height:14px}
