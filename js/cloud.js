@@ -263,9 +263,9 @@ Object.assign(actions, {
     const back = !clLinked && !S.currentUser;
     openForm({
       title: 'Connexion', cancel: !!S.currentUser, okLabel: 'Se connecter',
-      html: `<img class="dlg-logo" src="logo.jpg" alt=""><p class="flush">${clLinked ? 'Connectez-vous avec votre compte.' : 'Connectez cet appareil à votre compte cloud : vos données seront partagées entre tous vos appareils.'}</p>
+      html: `<img class="dlg-logo" src="logo.jpg" alt="">${installBox()}<p class="flush">${clLinked ? 'Connectez-vous avec votre compte.' : 'Connectez cet appareil à votre compte cloud : vos données seront partagées entre tous vos appareils.'}</p>
         <div class="row mb"><button type="button" class="btn sm" data-act="cloudSignup">${ic('plus')} Créer un compte</button><button type="button" class="btn sm" data-act="cloudForgot">${ic('key')} Mot de passe oublié</button>
-        ${back ? `<button type="button" class="btn sm" data-act="pickUser">${ic('arrowLeft')} Retour</button>` : ''}</div>`,
+        ${back ? `<button type="button" class="btn sm" data-act="${S.profiles.some(p => p.role === 'admin') ? 'pickUser">' + ic('arrowLeft') + ' Retour' : 'setupAdmin">Sans compte cloud'}</button>` : ''}</div>`,
       fields: [{ name: 'email', label: 'Adresse e-mail', type: 'email', attrs: 'autocomplete="username" inputmode="email"', required: true },
         { name: 'pw', label: 'Mot de passe', type: 'password', attrs: 'autocomplete="current-password"', required: true }],
       async submit(v) { try { await clSignIn(v.email, v.pw); } catch (e) { alert(e.message); return false; } return clAfterAuth(); },
@@ -375,7 +375,7 @@ Object.assign(actions, {
         let code; try { code = await clRpc('create_invite', { inv_role: v.role, inv_perms: v.role === 'admin' ? {} : readPerms(v) }); } catch (e) { alert(e.message); return false; }
         setTimeout(() => openForm({
           title: 'Code d\'invitation', cancelLabel: 'Fermer',
-          html: `<p class="center big-num">${esc(code)}</p><p class="flush">Valable <b>7 jours</b>, utilisable <b>une seule fois</b>. Donnez-le à la personne : elle crée son compte et rejoint l'établissement avec ce code.</p>`,
+          html: `<p class="center big-num">${esc(code)}</p><img class="qr" src="qr.svg" alt="QR code de l'application"><p class="flush">Elle scanne ce QR code pour installer l'application. Code valable <b>7 jours</b>, utilisable <b>une seule fois</b>. Donnez-le à la personne : elle crée son compte et rejoint l'établissement avec ce code.</p>`,
         }), 60);
       },
     });
@@ -390,17 +390,18 @@ function clStatusTxt() {
 function cloudSection() {
   if (!clLinked) return `<div class="card"><p class="flush">Pour l'instant, les données sont <b>sur cet appareil uniquement</b>. Avec un compte cloud, tous vos appareils (tablette, téléphone, ordinateur) partagent les mêmes registres, avec un compte par personne.</p>
     <p class="small muted">Les données déjà saisies ici sont reprises. Hors connexion, l'application continue de fonctionner.</p>
-    <button class="btn pri" data-act="cloudLogin">${ic('upload')} Relier cet appareil au cloud</button></div>`;
+    <button class="btn pri" data-act="cloudLogin">${ic('upload')} Relier cet appareil au cloud</button></div>${shareSection()}`;
   return `<div class="card"><p class="flush">Connecté : <b>${esc(me ? me.name : '')}</b> <span class="muted">· ${esc(me ? me.email : '')}</span></p>
     <p class="small ${clStatus.ok === false ? 'danger-txt' : 'muted'}">${clStatusTxt()}${clStatus.rejected ? ` · ${clStatus.rejected} modification(s) refusée(s)` : ''}</p>
     <div class="row"><button class="btn pri" data-act="cloudSyncNow">${ic('upload')} Synchroniser</button><button class="btn" data-act="cloudMenu">${ic('user')} Mon compte</button></div></div>
-    <div class="note"><span>Pour ajouter quelqu'un : « Profils », puis « Inviter un membre ». Pour supprimer un accès : « Retirer ».</span></div>`;
+    <div class="note"><span>Pour ajouter quelqu'un : « Profils », puis « Inviter un membre ». Pour supprimer un accès : « Retirer ».</span></div>${shareSection()}`;
 }
 
 /* ---------- Branchement sur l'existant ---------- */
 (() => {
   const pick = actions.pickUser, newProfile = actions.newProfile, changePw = actions.changePw;
-  actions.pickUser = function (d, el) { return clLinked ? (cl && me ? actions.cloudMenu() : actions.cloudLogin()) : pick.call(this, d, el); };
+  actions.pickUser = function (d, el) { return clLinked ? (cl && me ? actions.cloudMenu() : actions.cloudLogin())
+    : S.profiles.some(p => p.role === 'admin') ? pick.call(this, d, el) : actions.cloudLogin(); };   // appareil neuf : la connexion d'abord
   actions.newProfile = function (d, el) { return clLinked ? actions.cloudInvite() : newProfile.call(this, d, el); };
   actions.changePw = function (d, el) {
     if (!clLinked) return changePw.call(this, d, el);

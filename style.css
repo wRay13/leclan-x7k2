@@ -209,6 +209,11 @@ dialog .scroll{overflow:auto;margin:0 -4px;padding:0 4px}
 dialog h2{font-size:27px;margin-top:6px}
 dialog .foot{display:flex;gap:var(--s3);justify-content:flex-end;margin-top:var(--s3);padding-top:var(--s3);border-top:1px solid var(--c300)}
 dialog .foot .btn{min-width:110px}
+.qr{display:block;width:180px;max-width:100%;margin:0 auto var(--s2);background:#fff;border-radius:var(--r-m)}
+a.btn{text-decoration:none}
+.share{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap}
+.share .qr{width:140px;margin:0}
+.share .body{flex:1 1 180px;min-width:0}
 .dlg-logo{display:block;margin:2px auto var(--s2);width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid var(--g400)}
 .pgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));margin-bottom:var(--s3)}
 .ptile{

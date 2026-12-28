@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installer l'application – Le Clan</title>
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:"DM Sans";src:url(fonts/dm-sans.woff2) format("woff2");font-weight:500 800}
+@font-face{font-family:"Lobster";src:url(fonts/lobster.woff2) format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;background:#f7efe0;color:#2b2118;font:500 17px/1.45 "DM Sans",sans-serif}
+.bar{display:flex;gap:10px;justify-content:center;padding:14px}
+.bar a,.bar button{font:700 15px "DM Sans",sans-serif;padding:11px 18px;border-radius:12px;border:1px solid #cdb68c;background:#fff;color:#2b2118;text-decoration:none;cursor:pointer}
+.bar button{background:#cf9a45;border-color:#cf9a45}
+main{max-width:640px;margin:0 auto 24px;padding:28px 32px;background:#fff;border-radius:18px;text-align:center}
+.logo{width:92px;height:92px;border-radius:50%;object-fit:cover}
+h1{font:400 40px/1.1 "Lobster",cursive;margin:8px 0 4px}
+.lead{margin:0 0 12px;font-size:19px}
+.qr{width:min(300px,78vw);display:block;margin:0 auto}
+.url{font-size:14px;color:#74644f;margin:2px 0 18px;overflow-wrap:anywhere}
+ol{text-align:left;margin:0 auto;max-width:520px;padding-left:26px}
+li{margin-bottom:10px}
+.foot{font-size:14px;color:#74644f;margin:14px 0 0}
+@page{size:A4;margin:14mm}
+@media print{body{background:#fff}.bar{display:none}main{margin:0 auto;padding:0;border-radius:0}.qr{width:88mm}}
+</style>
+</head>
+<body>
+<div class="bar"><a href="index.html">Retour à l'application</a><button type="button" onclick="print()">Imprimer</button></div>
+<main>
+  <img class="logo" src="logo.jpg" alt="">
+  <h1>Le Clan</h1>
+  <p class="lead">L'application de traçabilité de la cuisine</p>
+  <img class="qr" src="qr.svg" alt="QR code de l'application">
+  <p class="url">wray13.github.io/leclan-x7k2</p>
+  <ol>
+    <li><b>Scannez</b> le code avec l'appareil photo et ouvrez le lien.</li>
+    <li><b>Installez.</b> Android : touchez « Installer », ou le menu ⋮ de Chrome puis « Installer l'application ». iPhone : dans Safari, « Partager » puis « Sur l'écran d'accueil ».</li>
+    <li><b>Ouvrez</b> l'application depuis sa nouvelle icône.</li>
+    <li><b>Touchez « Créer un compte »</b> et saisissez le code d'invitation donné par le responsable.</li>
+  </ol>
+  <p class="foot">Pas de code d'invitation ? Demandez-le au responsable : il est personnel et valable 7 jours.</p>
+</main>
+</body>
+</html>
