@@ -1,9 +1,9 @@
 // Mise en cache pour que l'application fonctionne sans connexion.
 // À chaque nouvelle version : changer CACHE et ajouter tout nouveau fichier à FILES.
-const CACHE = 'tracabilite-v10';
+const CACHE = 'tracabilite-v11';
 const JS = ['utils', 'state', 'domain', 'auth', 'ui', 'views', 'views-temp', 'views-allergens', 'views-registre', 'views-sani', 'backup',
   'actions-core', 'actions-profils', 'actions-dlc', 'actions-labels', 'actions-rec', 'actions-stock', 'actions-temp', 'actions-clean',
-  'actions-allergens', 'actions-sani', 'actions-registre', 'actions-settings', 'actions-backup', 'main'].map(n => `./js/${n}.js`);
+  'actions-allergens', 'actions-sani', 'actions-registre', 'actions-settings', 'actions-backup', 'cloud', 'main'].map(n => `./js/${n}.js`);
 const FILES = ['./', './index.html', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo.jpg',
   './fonts/dm-sans.woff2', './fonts/lobster.woff2', ...JS];
 

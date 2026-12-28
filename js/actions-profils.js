@@ -18,7 +18,9 @@ Object.assign(actions, {
       html: `<img class="dlg-logo" src="logo.jpg" alt=""><p class="flush">L'administrateur crée les profils de l'équipe et gère les réglages. <b>Retenez bien ce mot de passe</b> : il ne peut pas être récupéré.</p>
         <div class="note mb"><span>Vous avez déjà utilisé l'application sur un autre appareil ? Récupérez vos profils et vos données avec un fichier de sauvegarde.</span>
         <div class="row"><button type="button" class="btn sm" data-act="ghRestore">${ic('save')} Depuis GitHub</button>
-        <label class="btn sm">${ic('upload')} Depuis un fichier<input type="file" id="restore" accept=".json,application/json" hidden></label></div></div>`,
+        <label class="btn sm">${ic('upload')} Depuis un fichier<input type="file" id="restore" accept=".json,application/json" hidden></label></div></div>
+        <div class="note mb"><span>Vous avez un <b>compte cloud</b> (partagé entre vos appareils) ? Connectez-vous ou créez-le ici.</span>
+        <div class="row"><button type="button" class="btn sm pri" data-act="cloudLogin">${ic('user')} Compte cloud</button></div></div>`,
       fields: [
         { name: 'name', label: 'Nom de l\'administrateur', required: true },
         { name: 'pw', label: 'Mot de passe', hint: '4 caractères minimum', type: 'password', attrs: PW_ATTRS, required: true, half: true },

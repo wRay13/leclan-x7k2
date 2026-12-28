@@ -72,6 +72,7 @@ async function restore(file) {
 async function restoreText(txt) {
   const j = JSON.parse(txt);
   if (j.app !== 'haccp-resto' || !j.state || !Array.isArray(j.state.dlc)) throw new Error('Ce fichier n\'est pas une sauvegarde de l\'application.');
+  if (clLinked) throw new Error('Avec un compte cloud, la restauration depuis un fichier est désactivée : elle effacerait les données des autres appareils.');
   if (!confirm(`Remplacer toutes les données de cet appareil par la sauvegarde du ${fmtDay(j.exportedAt)} ?`)) return;
   S = Object.assign(DEFAULTS(), j.state);
   await idb.clear('photos'); for (const k in (j.photos || {})) await idb.set('photos', k, j.photos[k]);

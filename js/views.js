@@ -117,8 +117,9 @@ const views = {
       <button class="btn" data-act="changePw">${ic('lock')} Changer mon mot de passe</button></div></div>`;
     return `<div class="setview"><h2>Réglages</h2>
     ${sec('conf', 'Conformité réglementaire', conformite().badge, conformite().html)}
+    ${sec('cloud', 'Cloud et comptes', clLinked ? (clStatus.ok === false ? '!' : '✓') : 'Non relié', cloudSection())}
     <h3>Sauvegarde</h3>
-    <div class="card"><p class="flush">Les données sont <b>sur cette tablette uniquement</b>. Faites une sauvegarde au moins une fois par semaine.</p>
+    <div class="card"><p class="flush">${clLinked ? 'Les données sont <b>synchronisées avec le cloud</b> et gardées sur cet appareil. Une sauvegarde en plus reste conseillée, une fois par semaine.' : 'Les données sont <b>sur cette tablette uniquement</b>. Faites une sauvegarde au moins une fois par semaine.'}</p>
       <div class="row"><button class="btn pri" data-act="backup">${ic('save')} Télécharger une sauvegarde</button>
       <label class="btn">${ic('upload')} Restaurer une sauvegarde<input type="file" id="restore" accept=".json,application/json" hidden></label></div>
       <p class="small muted mb0">Dernière sauvegarde : ${S.lastBackup ? fmtDay(S.lastBackup) : 'jamais'}</p></div>
@@ -140,9 +141,9 @@ const views = {
       ${p.hash ? '' : ' <span class="pill today">Mot de passe à définir</span>'}${p.hyg && p.hyg.date ? ' <span class="pill ok">Formé hygiène ' + fmtDay(p.hyg.date) + '</span>' : ''}<div class="row tight mt-s">${permPills(p)}</div></div>
       <button class="btn sm" data-act="editTraining" data-id="${p.id}">${ic('checklist')} Formation</button>
       <button class="btn sm" data-act="editPerms" data-id="${p.id}">${ic('key')} Droits</button>
-      <button class="btn sm" data-act="changePw" data-id="${p.id}">${ic('lock')} Mot de passe</button>
+      ${clLinked && p.name !== S.currentUser ? '' : `<button class="btn sm" data-act="changePw" data-id="${p.id}">${ic('lock')} Mot de passe</button>`}
       ${p.name === S.currentUser ? '' : `<button class="btn sm danger" data-act="delProfile" data-id="${p.id}">${ic('trash')} Retirer</button>`}</div>`).join(''),
-      `<button class="btn sm pri" data-act="newProfile">${ic('plus')} Créer un profil</button>`)}
+      `<button class="btn sm pri" data-act="newProfile">${ic('plus')} ${clLinked ? 'Inviter un membre' : 'Créer un profil'}</button>`)}
     ${sec('prod', 'Produits et durées de conservation', S.products.length, `<div class="note">Durées indicatives : à régler selon votre plan de maîtrise sanitaire et les indications des fabricants.</div>`
       + S.products.map(p => `<div class="card item"><div class="body"><b>${esc(p.name)}</b> <span class="muted">· J+${p.days}</span></div>
       <button class="btn sm" data-act="editProduct" data-id="${p.id}">${ic('edit')} Modifier</button><button class="btn sm danger" data-act="delProduct" data-id="${p.id}">${ic('trash')} Retirer</button></div>`).join(''),

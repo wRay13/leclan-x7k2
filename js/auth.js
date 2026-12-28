@@ -69,4 +69,4 @@ function restoreSession() {
     if (p && p.hash) { S.currentUser = p.name; role = p.role; perms = permsOf(p); }
   } catch (e) {}
 }
-function lock() { try { sessionStorage.removeItem('haccp-session'); } catch (e) {} S.currentUser = ''; role = ''; perms = {}; ui.view = 'home'; if ($('#dlg').open) $('#dlg').close(); render(); actions.pickUser(); }
+function lock() { if (typeof clLinked !== 'undefined' && clLinked) return cloudLock(); try { sessionStorage.removeItem('haccp-session'); } catch (e) {} S.currentUser = ''; role = ''; perms = {}; ui.view = 'home'; if ($('#dlg').open) $('#dlg').close(); render(); actions.pickUser(); }

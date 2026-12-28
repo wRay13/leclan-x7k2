@@ -44,7 +44,7 @@ const DEFAULTS = () => ({
   temps: [], cooling: [], oil: [], dishes: [], recalls: [], pests: [],
 });
 let S = DEFAULTS();
-const ui = { setOpen: { conf: true, prof: true }, view: 'home', search: '', labSearch: '', labDays: 7, stockSearch: '', stockCat: '', tempTab: 'eq', saniTab: 'recall', allSearch: '', reg: 'dlc', from: ymd(addDays(new Date(), -30)), to: ymd(new Date()) };
+const ui = { setOpen: { conf: true, prof: true, cloud: true }, view: 'home', search: '', labSearch: '', labDays: 7, stockSearch: '', stockCat: '', tempTab: 'eq', saniTab: 'recall', allSearch: '', reg: 'dlc', from: ymd(addDays(new Date(), -30)), to: ymd(new Date()) };
 let saveErr = false;
 // Date réelle de création de chaque enregistrement (indépendante de la date saisie, qui peut être modifiée).
 // Sert à la fenêtre de correction : suppression possible dans les CORRECTION_HOURS heures qui suivent.
@@ -76,7 +76,7 @@ function removeRecord(key, id, regName, desc) {
   S[key] = S[key].filter(x => x.id !== id); delete S.born[id]; commit('Supprimé');
 }
 async function save() {
-  try { stampBorn(); await idb.set('kv', 'state', S); saveErr = false; }
+  try { stampBorn(); await idb.set('kv', 'state', S); saveErr = false; if (typeof clKick === 'function') clKick(); }
   catch (e) { saveErr = true; console.error(e); alert('Attention : l\'enregistrement a échoué (' + e + '). Faites une sauvegarde depuis Réglages.'); }
 }
 async function commit(msg) { await save(); render(); if (msg && !saveErr) toast(msg); }
