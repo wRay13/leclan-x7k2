@@ -90,7 +90,7 @@ async function clLoadMe() {
 }
 function clEnter() { S.currentUser = me.name; role = me.role; perms = permsOf(me); }
 async function clSignOutLocal(msg) {
-  cl = null; me = null; S.currentUser = ''; role = ''; perms = {}; ui.view = 'home';
+  finReset();   cl = null; me = null; S.currentUser = ''; role = ''; perms = {}; ui.view = 'home';
   try { sessionStorage.removeItem('haccp-session'); } catch (e) {}
   await clSaveRec(); try { await idb.set('kv', 'state', S); } catch (e) {}
   if ($('#dlg').open) $('#dlg').close();
@@ -142,6 +142,7 @@ async function clSync() {
     if (await clPullPhotos()) changed = true;
     if (await clMembers()) changed = true;
     Object.assign(clStatus, { ok: true, err: '', at: Date.now() });
+    finCheck();
   } catch (e) { Object.assign(clStatus, { ok: false, err: e.offline ? 'Hors connexion : les modifications seront envoyées au retour du réseau.' : e.message }); }
   finally {
     clSyncing = false; await clSaveRec();

@@ -36,5 +36,5 @@ document.addEventListener('toggle', ev => { const d = ev.target; if (d.matches &
   migrate(); restoreSession(); await clBoot(); render(); if (!S.currentUser && !$('#dlg').open) actions.pickUser();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
-  setInterval(() => { if (!$('#dlg').open && !['set', 'reg', 'rec', 'lab', 'stock', 'all'].includes(ui.view)) render(); }, 60000);
+  setInterval(() => { if (!$('#dlg').open && !['set', 'reg', 'rec', 'lab', 'stock', 'all', 'fin'].includes(ui.view)) render(); }, 60000);
 })();

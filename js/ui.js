@@ -49,14 +49,14 @@ function fileToJpeg(file, max = 1200) {
   });
 }
 
-const NAV = [['home', 'home', 'Accueil'], ['dlc', 'tag', 'Datation'], ['lab', 'camera', 'Étiquettes'], ['rec', 'truck', 'Réception'], ['stock', 'box', 'Stock'], ['temp', 'thermo', 'Températures'], ['clean', 'sparkle', 'Nettoyage'], ['all', 'leaf', 'Allergènes'], ['sani', 'shield', 'Sanitaire'], ['reg', 'clipboard', 'Registre'], ['set', 'sliders', 'Réglages']];
+const NAV = [['home', 'home', 'Accueil'], ['dlc', 'tag', 'Datation'], ['lab', 'camera', 'Étiquettes'], ['rec', 'truck', 'Réception'], ['stock', 'box', 'Stock'], ['temp', 'thermo', 'Températures'], ['clean', 'sparkle', 'Nettoyage'], ['all', 'leaf', 'Allergènes'], ['sani', 'shield', 'Sanitaire'], ['reg', 'clipboard', 'Registre'], ['fin', 'table', 'Compta'], ['set', 'sliders', 'Réglages']];
 
 function render() {
   $('#title').textContent = S.name;
   $('#today').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#userBtn').innerHTML = ic('user') + esc(S.currentUser || 'Qui êtes-vous ?');
   const alerts = activeDlc().filter(e => ['expired', 'today'].includes(dlcStatus(e))).length;
-  $('#nav').innerHTML = !S.currentUser ? '' : NAV.map(([k, i, l]) => `<button class="${ui.view === k ? 'on' : ''}" ${ui.view === k ? 'aria-current="page"' : ''} data-act="go" data-v="${k}"><span class="ico">${ic(i)}</span>${l}${k === 'dlc' && alerts ? `<span class="badge">${alerts}</span>` : ''}</button>`).join('');
+  $('#nav').innerHTML = !S.currentUser ? '' : NAV.filter(([k]) => k !== 'fin' || finOk).map(([k, i, l]) => `<button class="${ui.view === k ? 'on' : ''}" ${ui.view === k ? 'aria-current="page"' : ''} data-act="go" data-v="${k}"><span class="ico">${ic(i)}</span>${l}${k === 'dlc' && alerts ? `<span class="badge">${alerts}</span>` : ''}</button>`).join('');
   // Rien de l'application n'est affiché tant que personne n'est connecté : seulement le logo.
   $('#view').innerHTML = S.currentUser ? views[ui.view]() : '<div class="splash"><img src="logo.jpg" alt="Le Clan"></div>';
   applyPerms($('#nav')); applyPerms($('#view'));

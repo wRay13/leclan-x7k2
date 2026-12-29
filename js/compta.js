@@ -1,0 +1,218 @@
+'use strict';
+/* Compta : tableau de bord financier, réservé aux personnes qui ont l'accès « Compta ».
+   Les chiffres restent sur le serveur : ils ne sont jamais écrits sur l'appareil (ni dans S, ni dans les sauvegardes),
+   seulement gardés en mémoire pendant la consultation. Le serveur refuse la lecture à toute personne sans accès. */
+
+let finOk = false, finUid = '';      // accès du compte connecté, vérifié auprès du serveur
+let finData = null, finAt = '';      // chiffres en mémoire, effacés au verrouillage
+let finAccess = [];                  // comptes qui ont l'accès
+let finMonth = null, finTimer = 0;
+const FIN_LOCK_MIN = 10;
+
+const eur = (n, dec = 0) => (Math.abs(n) < 0.005 ? 0 : n).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: dec, maximumFractionDigits: dec });
+const fsum = (a, f) => Math.round(a.reduce((t, x) => t + (+x[f] || 0), 0) * 100) / 100;
+const monthName = m => new Date(m + '-15T12:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+const dayName = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+/* ---------- Accès et verrouillage ---------- */
+function finClear() { finData = null; finAccess = []; clearTimeout(finTimer); }
+function finReset() { finClear(); finOk = false; finUid = ''; }
+function finTouch() {
+  clearTimeout(finTimer); if (!finData) return;
+  finTimer = setTimeout(() => { finClear(); if (ui.view === 'fin') { if ($('#dlg').open) $('#dlg').close(); render(); } }, FIN_LOCK_MIN * 60000);
+}
+async function finCheck() {
+  if (!cl || !me) return;
+  const uid0 = cl.uid;
+  try {
+    const r = await clFetch('/rest/v1/finance_access?select=user_id&user_id=eq.' + uid0);
+    if (!cl || cl.uid !== uid0) return;
+    if (!r.ok && r.status >= 500) return;
+    const ok = r.ok && (await r.json()).length > 0, changed = ok !== finOk;
+    finOk = ok; finUid = uid0; if (!ok) finClear();
+    if (changed && S.currentUser && !$('#dlg').open) { if (!ok && ui.view === 'fin') ui.view = 'home'; render(); }
+  } catch (e) { /* hors connexion : on garde l'état connu */ }
+}
+async function finLoad() {
+  const rows = await clJson('/rest/v1/finance?select=data,updated_at');
+  finAccess = (await clJson('/rest/v1/finance_access?select=user_id')).map(x => x.user_id);
+  finData = rows.length ? rows[0].data : { days: [], buys: [], pay: [], cash: [] };
+  finAt = rows.length ? rows[0].updated_at : ''; finTouch();
+}
+
+/* ---------- Calculs ---------- */
+const finMonths = D => [...new Set([...D.days.map(x => x.d.slice(0, 7)), ...D.buys.map(x => x.d.slice(0, 7)), ...D.pay.map(x => x.m)])].filter(Boolean).sort();
+function finCalc(D, m) {
+  const inM = d => !m || d.slice(0, 7) === m;
+  const days = D.days.filter(x => inM(x.d)).sort((a, b) => a.d.localeCompare(b.d)), buys = D.buys.filter(x => inM(x.d)), pay = D.pay.filter(x => inM(x.m));
+  const r = { days, buys, ttc: fsum(days, 'ttc'), tvaC: fsum(days, 'tva'), buyHt: fsum(buys, 'ht'), tvaD: fsum(buys, 'tva'), pay: fsum(pay, 'total'),
+    cash: fsum(days, 'cash'), cb: fsum(days, 'cb'), tr: fsum(days, 'tr'), t10: fsum(days, 't10'), t20: fsum(days, 't20') };
+  const goods = buys.filter(b => ['Alimentaire', 'Boissons'].includes(b.c));
+  r.ht = Math.round((r.ttc - r.tvaC) * 100) / 100; r.goods = fsum(goods, 'ht'); r.other = Math.round((r.buyHt - r.goods) * 100) / 100;
+  r.net = Math.round((r.ht - r.buyHt - r.pay) * 100) / 100; r.avg = days.length ? r.ttc / days.length : 0; return r;
+}
+function finGroup(list, key, val) {
+  const o = {}; list.forEach(x => { o[x[key]] = (o[x[key]] || 0) + x[val]; });
+  return Object.entries(o).map(([k, v]) => [k, Math.round(v * 100) / 100]).sort((a, b) => b[1] - a[1]);
+}
+// Espèces qui devraient être en caisse, hors fond de caisse : ventes en espèces, moins dépôts et achats payés en espèces.
+const finTill = D => fsum(D.days, 'cash') + fsum(D.cash.filter(c => c.op === 'in'), 'amt') - fsum(D.cash.filter(c => c.op !== 'in'), 'amt') - fsum(D.buys.filter(b => b.p === 'cash'), 'ttc');
+function finAlerts(D) {
+  const out = [], z = D.days.filter(d => d.z).sort((a, b) => a.z - b.z), miss = [];
+  for (let i = 1; i < z.length; i++) for (let n = z[i - 1].z + 1; n < z[i].z; n++) miss.push(n);
+  if (miss.length) out.push(['expired', 'Tickets Z manquants', `N° ${miss.join(', ')} : le chiffre d'affaires affiché est incomplet.`]);
+  const last = D.days.map(d => d.d).sort().pop();
+  if (last && last < ymd(addDays(new Date(), -3))) out.push(['today', 'Ventes pas à jour', `Dernier jour saisi : ${fmtDay(last)}.`]);
+  const due = D.buys.filter(b => b.p === 'due');
+  if (due.length) out.push(['today', `À payer : ${eur(fsum(due, 'ttc'), 2)}`, finGroup(due, 's', 'ttc').map(([s, v]) => `${s} (${eur(v, 2)})`).join(', ') + '.']);
+  const gaps = D.days.filter(d => d.bank != null).map(d => ({ d: d.d, g: Math.round((d.bank - d.cb - d.tr) * 100) / 100 })).filter(x => Math.abs(x.g) >= 5);
+  if (gaps.length) out.push(['soon', 'Écarts entre la caisse et la banque (5 € ou plus)', gaps.map(x => `${fmtDay(x.d)} : ${x.g > 0 ? '+' : ''}${eur(x.g, 2)}`).join(' · ')]);
+  return out;
+}
+
+/* ---------- Graphiques (HTML simple, sans bibliothèque) ---------- */
+const tipAttr = (v, l) => `data-tip="${esc(v)}" data-tipl="${esc(l)}" tabindex="0" role="img" aria-label="${esc(l + ' : ' + v)}"`;
+function niceMax(v) { if (v <= 0) return 1; const p = 10 ** Math.floor(Math.log10(v)); return [1, 1.2, 1.6, 2, 3, 4, 5, 6, 8, 10].map(k => k * p).find(x => x >= v); }
+function colChart(items) {   // items : [étiquette courte, valeur, étiquette longue]
+  if (!items.length) return '<p class="muted small">Aucune vente sur cette période.</p>';
+  const max = niceMax(Math.max(...items.map(i => i[1]))), step = Math.ceil(items.length / 8);
+  return `<div class="cols"><div class="yax">${[1, .5, 0].map(k => `<span style="bottom:${k * 100}%">${eur(max * k)}</span>`).join('')}</div>
+    <div class="plot">${[1, .5, 0].map(k => `<i style="bottom:${k * 100}%"></i>`).join('')}
+    ${items.map(([s, v, l], i) => `<div class="col" ${tipAttr(v ? eur(v, 2) : 'Pas de vente saisie', l)}><b style="height:${Math.max(0, v) / max * 100}%"></b>${i % step ? '' : `<span>${esc(s)}</span>`}</div>`).join('')}</div></div>`;
+}
+function barList(rows, cls = '') {   // rows : [nom, valeur, précision, classe]
+  if (!rows.length) return '<p class="muted small">Rien sur cette période.</p>';
+  const max = Math.max(...rows.map(r => Math.abs(r[1])), 1);
+  return `<div class="bars ${cls}">${rows.map(([n, v, sub, c]) => `<div class="bar" ${tipAttr(eur(v, 2), n + (sub ? ', ' + sub : ''))}><span class="n">${esc(n)}${sub ? ` <small>${esc(sub)}</small>` : ''}</span>
+    <span class="t"><b class="${c || ''}" style="width:${Math.abs(v) / max * 100}%"></b></span><span class="v">${eur(v)}</span></div>`).join('')}</div>`;
+}
+function splitBar(parts) {   // une même somme en plusieurs parts : [nom, valeur, n° de couleur]
+  const tot = parts.reduce((t, p) => t + p[1], 0), ps = parts.filter(p => p[1] > 0); if (!tot) return '<p class="muted small">Rien sur cette période.</p>';
+  const pc = v => Math.round(v / tot * 100);
+  return `<div class="split">${ps.map(([n, v, c]) => `<div class="k${c}" style="flex:${v} 1 0" ${tipAttr(eur(v, 2), `${n}, ${pc(v)} %`)}>${pc(v) >= 12 ? pc(v) + ' %' : ''}</div>`).join('')}</div>
+    <div class="legend">${ps.map(([n, , c]) => `<span><i class="k${c}"></i>${esc(n)}</span>`).join('')}</div>`;
+}
+const pct = (v, t) => t ? Math.round(v / t * 100) + ' % des ventes' : '';
+
+/* ---------- Écran ---------- */
+views.fin = function () {
+  if (!finOk) return '<h2>Compta</h2><div class="card empty">Accès non autorisé.</div>';
+  if (!finData) return `<h2>Compta</h2><div class="card center finlock"><p><b>Section protégée</b></p><p class="muted small">Votre mot de passe est demandé à chaque ouverture. L'écran se verrouille seul après ${FIN_LOCK_MIN} minutes sans action.</p>
+    <button class="btn pri big" data-act="finOpen">${ic('lock')} Ouvrir la compta</button></div>`;
+  const D = finData, head = `<div class="row spread mb"><h2>Compta</h2><div class="row"><label class="btn sm">${ic('upload')} Importer les chiffres<input type="file" id="finFile" accept=".json,application/json" hidden></label>
+    <button class="btn sm dark" data-act="finLock">${ic('lock')} Verrouiller</button></div></div>`;
+  if (!D.days.length && !D.buys.length) return head + `<div class="card empty">Aucun chiffre pour l'instant. Importez le fichier préparé à partir du tableau de suivi.</div>` + finAccessHtml();
+  const months = finMonths(D), sales = finMonths({ days: D.days, buys: [], pay: [] });
+  if (finMonth === null || (finMonth && !months.includes(finMonth))) finMonth = sales[sales.length - 1] || '';
+  const c = finCalc(D, finMonth), prevM = months[months.indexOf(finMonth) - 1], p = finMonth && prevM ? finCalc(D, prevM) : null;
+  const evo = p && p.days.length >= 5 ? Math.round((c.avg / p.avg - 1) * 100) : null;
+  const kpi = (l, v, s) => `<div class="card fkpi"><div class="lab">${l}</div><div class="stat">${v}</div><div class="small muted">${s}</div></div>`;
+  // Ventes : par jour sur un mois (jours sans saisie compris), par mois sur l'ensemble
+  let cols;
+  if (finMonth) {
+    const by = Object.fromEntries(c.days.map(d => [d.d, d.ttc])); cols = [];
+    if (c.days.length) for (let d = new Date(c.days[0].d + 'T12:00'); ymd(d) <= c.days[c.days.length - 1].d; d = addDays(d, 1)) { const k = ymd(d); cols.push([String(d.getDate()), by[k] || 0, dayName(k)]); }
+  } else cols = sales.map(m => [new Date(m + '-15').toLocaleDateString('fr-FR', { month: 'short' }), finCalc(D, m).ttc, monthName(m)]);
+  const wd = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].map((n, i) => { const l = c.days.filter(d => (new Date(d.d + 'T12:00').getDay() + 6) % 7 === i); return [n, l.length ? fsum(l, 'ttc') / l.length : 0, l.length ? `${l.length} jour${l.length > 1 ? 's' : ''}` : 'fermé ou non saisi']; });
+  const cats = finGroup(c.buys, 'c', 'ht'), sup = finGroup(c.buys, 's', 'ht').slice(0, 8), al = finAlerts(D);
+  return `${head}
+  <div class="row mb">${months.map(m => `<button class="chip ${finMonth === m ? 'on' : ''}" data-act="finMonth" data-m="${m}">${monthName(m)}</button>`).join('')}<button class="chip ${finMonth === '' ? 'on' : ''}" data-act="finMonth" data-m="">Depuis le début</button></div>
+  <div class="grid">
+    ${kpi('Chiffre d\'affaires TTC', eur(c.ttc), `${eur(c.ht)} hors taxes · ${c.days.length} jour${c.days.length > 1 ? 's' : ''} de vente`)}
+    ${kpi('Moyenne par jour ouvert', eur(c.avg), evo === null ? 'ventes TTC' : `${evo > 0 ? '+' : ''}${evo} % par rapport à ${monthName(prevM)}`)}
+    ${kpi('Résultat estimé', eur(c.net), 'ventes − achats − salaires, hors taxes')}
+    ${kpi(c.tvaC >= c.tvaD ? 'TVA à prévoir' : 'Crédit de TVA', eur(Math.abs(c.tvaC - c.tvaD)), `${eur(c.tvaC)} collectée · ${eur(c.tvaD)} sur achats`)}
+    ${kpi('Espèces à déposer', eur(finTill(D)), 'à ce jour, hors fond de caisse')}
+  </div>
+  ${al.length ? `<h3>À vérifier</h3>${al.map(([k, t, x]) => `<div class="card ${k}"><b>${esc(t)}</b><div class="small muted">${esc(x)}</div></div>`).join('')}` : ''}
+  <h3>Ventes</h3>
+  <div class="card"><b>Ventes TTC ${finMonth ? 'par jour' : 'par mois'}</b>${colChart(cols)}</div>
+  <div class="fgrid">
+    <div class="card"><b>Moyenne par jour de la semaine</b>${barList(wd)}</div>
+    <div class="card"><b>Moyens de paiement</b>${splitBar([['Espèces', c.cash, 1], ['Carte', c.cb, 2], ['Titres-restaurant', c.tr, 3]])}
+      <b class="fsub">Répartition par taux de TVA</b>${splitBar([['10 % (repas, boissons sans alcool)', c.t10, 1], ['20 % (alcool)', c.t20, 2]])}</div>
+  </div>
+  <h3>Rentabilité</h3>
+  <div class="card"><b>Où va l'argent des ventes, hors taxes</b>
+    ${barList([['Ventes', c.ht, ''], ['Marchandises', c.goods, pct(c.goods, c.ht), 'neg'], ['Autres dépenses', c.other, pct(c.other, c.ht), 'neg'], ['Salaires et charges', c.pay, pct(c.pay, c.ht), 'neg'], ['Résultat estimé', c.net, c.ht ? Math.round(c.net / c.ht * 100) + ' % des ventes' : '', c.net < 0 ? 'loss' : 'gain']], 'wide')}
+    <p class="small muted mb0">Estimation à partir des factures et salaires saisis : elle ne remplace pas la comptabilité. Les frais de lancement pèsent sur les premiers mois, et l'achat du fonds n'est pas compté.</p></div>
+  <h3>Dépenses</h3>
+  <div class="fgrid"><div class="card"><b>Par catégorie, hors taxes</b>${barList(cats)}</div>
+    <div class="card"><b>Principaux fournisseurs, hors taxes</b>${barList(sup)}</div></div>
+  <details class="sec"><summary><span>Tableau par mois</span></summary><div class="secbody"><div class="tablewrap"><table class="ftab"><thead><tr><th>Mois</th><th>Jours</th><th>Ventes TTC</th><th>Ventes HT</th><th>Achats HT</th><th>Salaires</th><th>Résultat estimé</th><th>TVA nette</th></tr></thead><tbody>
+    ${months.map(m => { const x = finCalc(D, m); return `<tr><td>${monthName(m)}</td><td>${x.days.length}</td>${[x.ttc, x.ht, x.buyHt, x.pay, x.net, x.tvaC - x.tvaD].map(v => `<td>${eur(v, 2)}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div></div></details>
+  <details class="sec"><summary><span>Ventes jour par jour</span></summary><div class="secbody"><div class="tablewrap"><table class="ftab"><thead><tr><th>Jour</th><th>Z</th><th>TTC</th><th>Espèces</th><th>Carte</th><th>Titres-resto</th><th>TVA</th></tr></thead><tbody>
+    ${c.days.map(d => `<tr><td>${fmtDay(d.d)}</td><td>${d.z || ''}</td>${[d.ttc, d.cash, d.cb, d.tr, d.tva].map(v => `<td>${eur(v, 2)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></details>
+  <p class="small muted">Chiffres préparés le ${D.madeAt ? fmtDT(D.madeAt) : '—'}${finAt ? `, importés le ${fmtDT(toInput(new Date(finAt)))}` : ''}.</p>
+  ${finAccessHtml()}`;
+};
+function finAccessHtml() {
+  return `<h3>Qui a accès à la compta</h3><div class="note"><span>Seules les personnes qui ont déjà l'accès peuvent le donner. Un administrateur sans accès ne voit pas cet onglet.</span></div>
+  ${S.profiles.map(p => { const on = finAccess.includes(p.id), self = me && p.id === me.user_id; return `<div class="card item"><div class="body"><b>${esc(p.name)}</b> <span class="muted">· ${p.role === 'admin' ? 'Administrateur' : 'Équipier'}</span></div>
+    ${on ? '<span class="pill ok">Accès compta</span>' : ''}${self ? '' : `<button class="btn sm ${on ? 'danger' : ''}" data-act="finGrant" data-id="${esc(p.id)}" data-on="${on ? 1 : ''}">${on ? 'Retirer' : 'Donner l\'accès'}</button>`}</div>`; }).join('')}`;
+}
+
+/* ---------- Actions ---------- */
+function finValid(j) {
+  const day = d => /^\d{4}-\d\d-\d\d$/.test(d), num = n => typeof n === 'number' && isFinite(n);
+  return j && j.format === 'leclan-compta' && j.v === 1 && ['days', 'buys', 'pay', 'cash'].every(k => Array.isArray(j[k])) &&
+    j.days.every(x => day(x.d) && ['ttc', 'cash', 'cb', 'tr', 'tva', 't10', 't20'].every(k => num(x[k]))) && j.buys.every(x => day(x.d) && ['ttc', 'ht', 'tva'].every(k => num(x[k]))) &&
+    j.pay.every(x => /^\d{4}-\d\d$/.test(x.m) && num(x.total)) && j.cash.every(x => num(x.amt));
+}
+async function finImport(file) {
+  let j; try { j = JSON.parse(await file.text()); } catch (e) {}
+  if (!finValid(j)) return alert('Ce fichier n\'est pas un fichier de chiffres valide pour la compta.');
+  const last = j.days.map(d => d.d).sort().pop();
+  if (!confirm(`Remplacer les chiffres affichés par ceux de ce fichier ?\n\n${j.days.length} jours de vente${last ? `, jusqu'au ${fmtDay(last)}` : ''}\nVentes : ${eur(fsum(j.days, 'ttc'), 2)} TTC\nAchats : ${eur(fsum(j.buys, 'ht'), 2)} HT`)) return;
+  try {
+    await clJson('/rest/v1/finance?on_conflict=establishment_id', { method: 'POST', body: JSON.stringify({ establishment_id: me.establishment_id, data: j }), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+    finMonth = null; await finLoad(); render(); toast('Chiffres mis à jour ✓');
+  } catch (e) { alert('Import impossible : ' + e.message); }
+}
+Object.assign(actions, {
+  finOpen() {
+    if (!cl || !finOk) return;
+    openForm({
+      title: 'Ouvrir la compta', okLabel: 'Ouvrir',
+      html: `<p class="flush">Compte : <b>${esc(cl.email)}</b></p>`,
+      fields: [{ name: 'pw', label: 'Votre mot de passe', type: 'password', attrs: 'autocomplete="current-password" autofocus', required: true }],
+      async submit(v, f) {
+        try {
+          const h = { apikey: CLOUD.key, 'Content-Type': 'application/json' };
+          let r; try { r = await fetch(CLOUD.url + '/auth/v1/token?grant_type=password', { method: 'POST', headers: h, body: JSON.stringify({ email: cl.email, password: v.pw }) }); } catch (e) { throw new Error('Pas de connexion internet : la compta s\'ouvre uniquement en ligne.'); }
+          if (!r.ok) throw await clErr(r);
+          // Session ouverte juste pour vérifier le mot de passe : on la referme aussitôt.
+          const t = (await r.json()).access_token; fetch(CLOUD.url + '/auth/v1/logout?scope=local', { method: 'POST', headers: { ...h, Authorization: 'Bearer ' + t } }).catch(() => {});
+          await finLoad();
+        } catch (e) { alert(e.message); f.pw.value = ''; return false; }
+        setTimeout(render, 0);
+      },
+    });
+  },
+  finLock() { finClear(); render(); },
+  finMonth(d) { finMonth = d.m; render(); },
+  async finGrant(d) {
+    const p = S.profiles.find(x => x.id === d.id); if (!p || !finData) return;
+    if (!confirm(d.on ? `Retirer l'accès à la compta à ${p.name} ?` : `Donner l'accès à la compta à ${p.name} ? Cette personne verra tous les chiffres et pourra donner l'accès à d'autres.`)) return;
+    try {
+      if (d.on) await clJson('/rest/v1/finance_access?user_id=eq.' + p.id, { method: 'DELETE' });
+      else await clJson('/rest/v1/finance_access', { method: 'POST', body: JSON.stringify({ user_id: p.id, establishment_id: me.establishment_id, granted_by: me.user_id }), headers: { Prefer: 'return=minimal' } });
+      finAccess = (await clJson('/rest/v1/finance_access?select=user_id')).map(x => x.user_id); render(); toast('Accès mis à jour ✓');
+    } catch (e) { alert(e.message); }
+  },
+});
+
+/* ---------- Événements ---------- */
+document.addEventListener('change', ev => { if (ev.target.id === 'finFile' && ev.target.files[0]) { finImport(ev.target.files[0]); ev.target.value = ''; } });
+['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, finTouch));
+(() => {   // bulle d'information des graphiques (souris, doigt ou clavier)
+  const tip = document.createElement('div'); tip.id = 'tip'; tip.append(document.createElement('b'), document.createElement('span')); document.body.append(tip);
+  const show = ev => {
+    const el = ev.target.closest && ev.target.closest('[data-tip]'); tip.classList.toggle('show', !!el); if (!el) return;
+    tip.children[0].textContent = el.dataset.tip; tip.children[1].textContent = el.dataset.tipl;
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, x = ev.clientX || r.left + r.width / 2;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)) + 'px'; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px';
+  };
+  ['pointermove', 'pointerdown', 'focusin'].forEach(t => document.addEventListener(t, show));
+  document.addEventListener('scroll', () => tip.classList.remove('show'), true);
+})();
