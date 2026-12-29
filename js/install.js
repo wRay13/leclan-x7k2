@@ -8,7 +8,7 @@ const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.p
 function installInner() {
   if (isInstalled()) return '';
   if (installEv) return `<div class="note"><span>Installez l'application pour l'ouvrir comme les autres.</span><button type="button" class="btn sm pri" data-act="installApp">${ic('plus')} Installer</button></div>`;
-  if (isIos()) return `<div class="note"><span>Pour l'installer : dans <b>Safari</b>, touchez <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. Ouvrez ensuite l'application depuis son icône avant de vous connecter.</span></div>`;
+  if (isIos()) return `<div class="note"><span>Pour l'installer : dans <b>Safari</b>, touchez <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. Activez <b>Ouvrir comme app web</b> si l'option apparaît. Ouvrez ensuite l'application depuis son icône avant de vous connecter.</span></div>`;
   if (/Android/.test(navigator.userAgent)) return `<div class="note"><span>Pour l'installer : menu <b>⋮</b> de Chrome, puis <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>.</span></div>`;
   return '';
 }
