@@ -80,11 +80,11 @@ function colChart(items) {   // items : [étiquette courte, valeur, étiquette l
     <div class="plot">${[1, .5, 0].map(k => `<i style="bottom:${k * 100}%"></i>`).join('')}
     ${items.map(([s, v, l], i) => `<div class="col" ${tipAttr(v ? eur(v, 2) : 'Pas de vente saisie', l)}><b style="height:${Math.max(0, v) / max * 100}%"></b>${i % step ? '' : `<span>${esc(s)}</span>`}</div>`).join('')}</div></div>`;
 }
-function barList(rows, cls = '') {   // rows : [nom, valeur, précision, classe]
+function barList(rows, cls = '', full = 0) {   // rows : [nom, valeur, précision, classe, texte affiché] ; full : valeur d'une barre pleine
   if (!rows.length) return '<p class="muted small">Rien sur cette période.</p>';
-  const max = Math.max(...rows.map(r => Math.abs(r[1])), 1);
-  return `<div class="bars ${cls}">${rows.map(([n, v, sub, c]) => `<div class="bar" ${tipAttr(eur(v, 2), n + (sub ? ', ' + sub : ''))}><span class="n">${esc(n)}${sub ? ` <small>${esc(sub)}</small>` : ''}</span>
-    <span class="t"><b class="${c || ''}" style="width:${Math.abs(v) / max * 100}%"></b></span><span class="v">${eur(v)}</span></div>`).join('')}</div>`;
+  const max = full || Math.max(...rows.map(r => Math.abs(r[1])), 1);
+  return `<div class="bars ${cls}">${rows.map(([n, v, sub, c, txt]) => `<div class="bar" ${tipAttr(txt || eur(v, 2), n + (sub ? ', ' + sub : ''))}><span class="n">${esc(n)}${sub ? ` <small>${esc(sub)}</small>` : ''}</span>
+    <span class="t"><b class="${c || ''}" style="width:${Math.abs(v) / max * 100}%"></b></span><span class="v">${txt || eur(v)}</span></div>`).join('')}</div>`;
 }
 function splitBar(parts) {   // une même somme en plusieurs parts : [nom, valeur, n° de couleur]
   const tot = parts.reduce((t, p) => t + p[1], 0), ps = parts.filter(p => p[1] > 0); if (!tot) return '<p class="muted small">Rien sur cette période.</p>';
@@ -93,6 +93,40 @@ function splitBar(parts) {   // une même somme en plusieurs parts : [nom, valeu
     <div class="legend">${ps.map(([n, , c]) => `<span><i class="k${c}"></i>${esc(n)}</span>`).join('')}</div>`;
 }
 const pct = (v, t) => t ? Math.round(v / t * 100) + ' % des ventes' : '';
+
+/* ---------- Marges ----------
+   Marge brute = ventes HT − achats de marchandises HT (alimentaire et boissons).
+   Alcools : ventes à 20 % de TVA, face aux boissons achetées à 20 %. Une ligne d'achat peut mélanger
+   boissons à 5,5 % et à 20 % : la part d'alcool se déduit alors de la TVA de la ligne. */
+const alcoholHt = b => b.c === 'Boissons' ? Math.min(b.ht, Math.max(0, Math.round((b.tva - .055 * b.ht) / .145 * 100) / 100)) : 0;
+const rate = (part, tot) => tot > 0 ? Math.round(part / tot * 100) : null;
+const pctTxt = v => v === null ? '—' : v + ' %';
+function finMargin(c) {
+  const alB = c.buys.reduce((t, b) => t + alcoholHt(b), 0), alS = c.ht * (c.ttc ? (c.t20 / 1.2) / (c.t10 / 1.1 + c.t20 / 1.2 || 1) : 0);
+  const r = { gross: c.ht - c.goods, al: { s: alS, b: alB }, food: { s: c.ht - alS, b: c.goods - alB }, fixed: c.other + c.pay };
+  r.rate = rate(r.gross, c.ht); r.prime = rate(c.goods + c.pay, c.ht);
+  // Seuil de rentabilité : ventes HT à partir desquelles la marge brute couvre les salaires et les autres dépenses.
+  r.even = c.pay > 0 && r.gross > 0 ? r.fixed / (r.gross / c.ht) : null; return r;
+}
+function finMarginHtml(D, c, sales) {
+  const title = '<h3>Marges</h3>'; if (!c.ht) return title + '<div class="card empty">Pas de ventes sur cette période : la marge ne peut pas être calculée.</div>';
+  const m = finMargin(c), ttc = c.ttc / c.ht, n = c.days.length, dayEven = m.even === null ? 0 : m.even * ttc / n, gap = dayEven - c.avg;
+  const kpi = (l, v, s) => `<div class="card fkpi"><div class="lab">${l}</div><div class="stat">${v}</div><div class="small muted">${s}</div></div>`;
+  const pRow = (name, s, b) => [name, Math.max(0, rate(s - b, s) || 0), s > 0 ? `${eur(s)} de ventes, ${eur(b)} d'achats` : 'pas de vente', '', pctTxt(rate(s - b, s))];
+  const months = sales.map(x => { const k = finCalc(D, x), g = rate(k.ht - k.goods, k.ht); return [monthName(x), Math.max(0, g || 0), `${eur(k.ht - k.goods)} de marge`, '', pctTxt(g)]; });
+  return `${title}<div class="grid">
+    ${kpi('Marge brute', eur(m.gross), 'ventes − marchandises, hors taxes')}
+    ${kpi('Taux de marge brute', pctTxt(m.rate), 'repère courant en restauration : 65 à 75 %')}
+    ${kpi('Pour 1 € de marchandises', c.goods > 0 ? eur(c.ht / c.goods, 2) : '—', 'de ventes, hors taxes')}
+    ${c.pay > 0 ? kpi('Marchandises + salaires', pctTxt(m.prime), 'des ventes · repère courant : moins de 65 %') : ''}
+  </div>
+  <div class="fgrid"><div class="card"><b>Taux de marge par famille</b>${barList([pRow('Cuisine et boissons sans alcool', m.food.s, m.food.b), pRow('Alcools', m.al.s, m.al.b)], 'wide', 100)}</div>
+    <div class="card"><b>Taux de marge par mois</b>${barList(months, 'wide', 100)}</div></div>
+  <div class="card"><b>Seuil de rentabilité</b>${m.even === null ? `<p class="small muted mb0">${c.pay > 0 ? 'Il faut une marge brute positive pour le calculer.' : 'Il sera calculé quand les salaires de cette période seront saisis.'}</p>` :
+    `<p class="flush mt">${gap > 0 ? `Pour couvrir toutes les dépenses, il aurait fallu <b>${eur(dayEven)} TTC par jour ouvert</b>, soit ${eur(gap)} de plus que la moyenne actuelle (${eur(c.avg)}).` : `Seuil atteint : il fallait <b>${eur(dayEven)} TTC par jour ouvert</b>, et la moyenne est de ${eur(c.avg)}.`}</p>
+    ${barList([['Ventes réalisées', c.ht, 'hors taxes'], ['Ventes nécessaires', m.even, 'hors taxes', 'neg']], 'wide')}`}</div>
+  <p class="small muted">Ces marges comparent les ventes aux achats de la période, sans inventaire : un gros achat de stock fait baisser la marge du mois, et du stock déjà payé avant la fait monter. Elles seront plus fiables sur plusieurs mois.</p>`;
+}
 
 /* ---------- Écran ---------- */
 views.fin = function () {
@@ -136,11 +170,12 @@ views.fin = function () {
   <div class="card"><b>Où va l'argent des ventes, hors taxes</b>
     ${barList([['Ventes', c.ht, ''], ['Marchandises', c.goods, pct(c.goods, c.ht), 'neg'], ['Autres dépenses', c.other, pct(c.other, c.ht), 'neg'], ['Salaires et charges', c.pay, pct(c.pay, c.ht), 'neg'], ['Résultat estimé', c.net, c.ht ? Math.round(c.net / c.ht * 100) + ' % des ventes' : '', c.net < 0 ? 'loss' : 'gain']], 'wide')}
     <p class="small muted mb0">Estimation à partir des factures et salaires saisis : elle ne remplace pas la comptabilité. Les frais de lancement pèsent sur les premiers mois, et l'achat du fonds n'est pas compté.</p></div>
+  ${finMarginHtml(D, c, sales)}
   <h3>Dépenses</h3>
   <div class="fgrid"><div class="card"><b>Par catégorie, hors taxes</b>${barList(cats)}</div>
     <div class="card"><b>Principaux fournisseurs, hors taxes</b>${barList(sup)}</div></div>
-  <details class="sec"><summary><span>Tableau par mois</span></summary><div class="secbody"><div class="tablewrap"><table class="ftab"><thead><tr><th>Mois</th><th>Jours</th><th>Ventes TTC</th><th>Ventes HT</th><th>Achats HT</th><th>Salaires</th><th>Résultat estimé</th><th>TVA nette</th></tr></thead><tbody>
-    ${months.map(m => { const x = finCalc(D, m); return `<tr><td>${monthName(m)}</td><td>${x.days.length}</td>${[x.ttc, x.ht, x.buyHt, x.pay, x.net, x.tvaC - x.tvaD].map(v => `<td>${eur(v, 2)}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div></div></details>
+  <details class="sec"><summary><span>Tableau par mois</span></summary><div class="secbody"><div class="tablewrap"><table class="ftab"><thead><tr><th>Mois</th><th>Jours</th><th>Ventes TTC</th><th>Ventes HT</th><th>Achats HT</th><th>Marge brute</th><th>Salaires</th><th>Résultat estimé</th><th>TVA nette</th></tr></thead><tbody>
+    ${months.map(m => { const x = finCalc(D, m); return `<tr><td>${monthName(m)}</td><td>${x.days.length}</td>${[x.ttc, x.ht, x.buyHt, x.ht - x.goods, x.pay, x.net, x.tvaC - x.tvaD].map(v => `<td>${eur(v, 2)}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div></div></details>
   <details class="sec"><summary><span>Ventes jour par jour</span></summary><div class="secbody"><div class="tablewrap"><table class="ftab"><thead><tr><th>Jour</th><th>Z</th><th>TTC</th><th>Espèces</th><th>Carte</th><th>Titres-resto</th><th>TVA</th></tr></thead><tbody>
     ${c.days.map(d => `<tr><td>${fmtDay(d.d)}</td><td>${d.z || ''}</td>${[d.ttc, d.cash, d.cb, d.tr, d.tva].map(v => `<td>${eur(v, 2)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></details>
   <p class="small muted">Chiffres préparés le ${D.madeAt ? fmtDT(D.madeAt) : '—'}${finAt ? `, importés le ${fmtDT(toInput(new Date(finAt)))}` : ''}.</p>
