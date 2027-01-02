@@ -384,4 +384,15 @@ details.sec .card.item .body{min-width:140px}
 .ftab td:not(:first-child),.ftab th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #tip{position:fixed;z-index:60;pointer-events:none;opacity:0;background:var(--b900);color:var(--g200);border-radius:var(--r-s);padding:7px 11px;font-size:12px;box-shadow:var(--shadow-up);max-width:260px}
 #tip.show{opacity:1}#tip b{display:block;font-size:14px;color:#fff}
+
+.cgrid{display:grid;gap:0 10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));align-items:start}
+.count{margin-top:8px}
+.crow{display:grid;grid-template-columns:54px 14px 84px 1fr;gap:8px;align-items:center;padding:3px 0;font-weight:800}
+.crow i{font-style:normal;color:var(--muted);font-weight:600}
+.crow input{min-height:38px;padding:4px 10px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.crow output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctotal{font-size:34px}
+.cline{padding:5px 0;font-variant-numeric:tabular-nums;flex-wrap:nowrap}
+.cline.strong{border-top:1px solid var(--line);margin-top:4px;padding-top:9px;font-size:17px;font-weight:800}
+.cgap{margin-top:10px;padding-top:6px;border-top:1px solid var(--line)}
 @media print{#tip{display:none}}

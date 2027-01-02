@@ -146,7 +146,7 @@ async function clSync() {
   } catch (e) { Object.assign(clStatus, { ok: false, err: e.offline ? 'Hors connexion : les modifications seront envoyées au retour du réseau.' : e.message }); }
   finally {
     clSyncing = false; await clSaveRec();
-    if (changed) { try { await idb.set('kv', 'state', S); } catch (e) {} if (!$('#dlg').open && S.currentUser) render(); }
+    if (changed) { try { await idb.set('kv', 'state', S); } catch (e) {} if (!$('#dlg').open && S.currentUser && !finTyping()) render(); }
   }
   if (clAgain) { clAgain = false; clKick(); }
 }
